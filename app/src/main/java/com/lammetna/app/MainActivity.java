@@ -26,11 +26,15 @@ public class MainActivity extends Ui {
     }
   }
   private final List<Game> games = new ArrayList<>();
+  private Extras extras;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     Games g = new Games(this);
     Boards bd = new Boards(this);
+    Ludo ludo = new Ludo(this);
+    Thirty thirty = new Thirty(this);
+    extras = new Extras(this);
     games.add(new Game("mafia", "المافيا", "🕵️", 5, 12, "خداع", "مافيا ضد مواطنين، وياهم دكتور ومحقق.",
         "• كل واحد يشوف دوره بالسر.\n• بالليل الموبايل يدور على الأحياء: المافيا تختار ضحية، الدكتور ينقذ، المحقق يفحص، والمواطن يكتب شكه للتمويه.\n• الدكتور ما ينقذ نفس الشخص ليلتين ورا بعض.\n• بالنهار نقاش وتصويت على الطرد.\n• المواطنين يفوزون إذا خلصت المافيا، والمافيا تفوز إذا صارت قد الباقين أو أكثر.", g::mafia));
     games.add(new Game("spy", "الجاسوس", "🥷", 3, 12, "خداع", "الكل يعرف المكان إلا الجاسوس.",
@@ -47,7 +51,30 @@ public class MainActivity extends Ui {
         "• بدورك ارسم خط بين نقطتين.\n• اللي يسد مربع ياخذه ويلعب مرة ثانية.\n• الأكثر مربعات يفوز.", bd::dots));
     games.add(new Game("four", "أربعة على خط", "🔴", 2, 5, "طاولة", "صف أربع أقراص ورا بعض.",
         "• بدورك نزّل قرص بعمود.\n• أول 4 على خط أفقي أو عمودي أو مائل يفوز.", bd::four));
+    games.add(new Game("thirty", "تحدي 30", "⏱️", 2, 2, "تحديات", "متسابقين وحكم. خمس جولات.",
+        "• الموبايل عند الحكم، وهو يقرر الصح والغلط.\n• ماذا تعرف (3 أسئلة): بالدور، 3 سترايكات تخسر السؤال، وباص واحد بكل سؤال.\n• المزاد (3): تزايدون، ومن يگول الخصم «اشتغل» عندك 30 ثانية.\n• الجرس (10 أسئلة سريعة).\n• المستحيل (5 أسئلة صعبة).\n• التعويض (3 ألغاز، كل واحد بنقطتين).\n• السؤال = نقطة، والتعادل يحسمه سؤال.", thirty::start));
+    games.add(new Game("truth", "صراحة لو تحدي", "🔥", 2, 12, "تحديات", "بدرجتين: للأهل وللشباب.",
+        "• بالدور، اختار صراحة أو تحدي.\n• اللي يرفض يفر عجلة العقوبات.", extras::truth));
+    games.add(new Game("likely", "منو بينا؟", "👀", 3, 12, "تحديات", "الكل يصوت: منو أكثر واحد...؟",
+        "• يطلع سؤال.\n• كل واحد يصوت بالسر.\n• ينكشف صاحب أكثر أصوات.", extras::likely));
+    games.add(new Game("mhaibes", "المحيبس", "💍", 4, 12, "حركة", "فريق يضم والثاني يدور.",
+        "• فريقين.\n• واحد يضم المحبس بإيد لاعب من فريقه.\n• الفريق الثاني: «طَك» يفتح إيد فارغة، و«جيب» يعني المحبس هنا.\n• جيب صح = نقطة إلكم وتضمون. جيب غلط أو طَك على المحبس = نقطة للضامين.\n• أول فريق يوصل 5 يفوز.", extras::mhaibes));
+    games.add(new Game("ludo", "لودو", "🎲", 2, 4, "طاولة", "وصّل حجارك الأربعة قبل غيرك.",
+        "• تحتاج 6 حتى تطلع حجرة.\n• الـ6 تنطيك رمية ثانية، وثلاث مرات ورا بعض يروح دورك.\n• إذا وگفت على حجرة خصم ترجعها للبيت، إلا بالمربعات الآمنة.\n• لازم رقم مضبوط حتى توصل.", ludo::start));
     splash();
+  }
+
+  @Override void finish(String title, String body, List<String> winners, Runnable again) {
+    store.addWins(winners);
+    screen("النتيجة", this::home);
+    pop(big(title));
+    if (!body.isEmpty()) card(body);
+    sound.win();
+    buzz(300);
+    wide("جولة ثانية", true, again);
+    wide("🎡 عجلة العقوبات للخسران", false, () -> extras.wheel(this::home));
+    wide("🏆 بطل اللمة", false, extras::leaderboard);
+    wide("الرئيسية", false, this::home);
   }
 
   private void splash() {
@@ -82,7 +109,7 @@ public class MainActivity extends Ui {
 
   void home() {
     screen("جمعتنا", null);
-    String[][] sections = {{"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
+    String[][] sections = {{"تحديات", "⚡ تحديات وسوالف", "#f6e2c8"}, {"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
     boolean light = store.theme().equals("pastel");
     for (String[] section : sections) {
       TextView h = text(section[1]);
@@ -97,6 +124,7 @@ public class MainActivity extends Ui {
       }
     }
     text("");
+    grid(Arrays.asList("🏆 بطل اللمة", "🎡 عجلة العقوبات"), 2, null, i -> { if (i == 0) extras.leaderboard(); else extras.wheel(this::home); });
     grid(Arrays.asList("👥 اللاعبين (" + store.players.size() + ")", "🗂️ الكلمات", "📖 القواعد", "⚙️ الإعدادات"), 2, null, i -> {
       if (i == 0) players(null); else if (i == 1) words(); else if (i == 2) rules(); else settings();
     });
@@ -119,12 +147,14 @@ public class MainActivity extends Ui {
     /* only the list is redrawn, so the keyboard and the input stay put */
     Runnable refresh = new Runnable() {
       @Override public void run() {
-        count.setText(store.players.size() + " من 12 لاعب");
+        count.setText(store.players.size() + " من 12 لاعب · اضغط الوجه حتى تغيره");
         list.removeAllViews();
         for (int i = 0; i < store.players.size(); i++) {
           final String p = store.players.get(i);
           LinearLayout r = row();
-          TextView t = label((i + 1) + ".  " + p, 18, color(TEXT));
+          Button face = button(store.avatar(p), false, () -> { store.nextAvatar(p); run(); });
+          r.addView(face, new LinearLayout.LayoutParams(dp(56), dp(50)));
+          TextView t = label(p, 18, color(TEXT));
           t.setBackground(shape(color(CARD)));
           t.setPadding(dp(16), dp(12), dp(16), dp(12));
           r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -189,7 +219,7 @@ public class MainActivity extends Ui {
     for (int i = 0; i < THEMES.length; i++) { l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
     grid(l, 2, Collections.singletonList(on), i -> { store.theme(THEMES[i][0]); settings(); });
     text("الصوت");
-    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}};
+    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}};
     for (String[] f : flags) wide(f[1] + ": " + (store.flag(f[0]) ? "شغّال" : "طافي"), store.flag(f[0]), () -> { store.toggle(f[0]); sound.music(true); settings(); });
     text("البيانات");
     wide("تصفير سجل الكلمات المستعملة (" + store.usedCount() + ")", false, () -> ask("تصفّر السجل؟", () -> { store.clearUsed(); settings(); }));

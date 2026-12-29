@@ -90,7 +90,7 @@ final class Boards {
         if (j != to) { m += j > to ? " صعد بالسلّم 🪜" : " لدغته الحية 🐍"; if (j > to) ui.sound.win(); else ui.sound.bad(); to = j; }
       }
       pos[turn] = to;
-      if (to == 100) { ui.sound.win(); end("فاز " + name + " 🏆", "", () -> snake(ps)); return; }
+      if (to == 100) { ui.sound.win(); ui.finish("فاز " + name + " 🏆", "", Collections.singletonList(name), () -> snake(ps)); return; }
       if (die != 6) next = (turn + 1) % ps.size(); else m += " وعنده رمية ثانية.";
       snakeDraw(ps, pos, next, m);
     });
@@ -145,7 +145,7 @@ final class Boards {
         List<String> win = new ArrayList<>();
         for (int i = 0; i < sc.length; i++) if (sc[i] == top) win.add(ps.get(i));
         ui.sound.win();
-        end(win.size() > 1 ? "تعادل 🤝" : "فاز " + win.get(0) + " 🏆", score(ps, sc), () -> dots(ps));
+        ui.finish(win.size() > 1 ? "تعادل 🤝" : "فاز " + win.get(0) + " 🏆", score(ps, sc), win, () -> dots(ps));
         return;
       }
       dotsDraw(ps, hl, vl, box, sc, next);
@@ -184,7 +184,7 @@ final class Boards {
       if (r < 0) return;
       g[r][k] = turn;
       ui.sound.click();
-      if (Logic.four(g, r, k)) { ui.sound.win(); end("فاز " + ps.get(turn) + " 🏆", "", () -> four(ps)); return; }
+      if (Logic.four(g, r, k)) { ui.sound.win(); ui.finish("فاز " + ps.get(turn) + " 🏆", "", Collections.singletonList(ps.get(turn)), () -> four(ps)); return; }
       for (int x = 0; x < cols; x++) if (g[0][x] < 0) { fourDraw(ps, g, (turn + 1) % ps.size()); return; }
       end("تعادل 🤝", "", () -> four(ps));
     });

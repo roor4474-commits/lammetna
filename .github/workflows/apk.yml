@@ -5,13 +5,20 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      # a fixed signing key kept in repository secrets lets updates install over the old app
+      - name: Restore signing key
+        if: env.KEYSTORE_BASE64 != ''
+        run: echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
       - run: gradle assembleDebug --no-daemon
+        env: { KEYSTORE_PASSWORD: "${{ secrets.KEYSTORE_PASSWORD }}" }
       - run: cp app/build/outputs/apk/debug/app-debug.apk jamaatna.apk
       - uses: actions/upload-artifact@v4
         with: { name: jamaatna-apk, path: jamaatna.apk }

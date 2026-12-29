@@ -39,6 +39,34 @@ final class Store {
   int usedCount() { return used.size(); }
   void clearUsed() { used.clear(); saveUsed(); }
 
+  static final String[] FACES = {"😀","😎","🤠","🥳","😺","🦁","🐼","🦊","🐸","🦄","🐯","🐨","🐙","🦉","🌟","🌸"};
+  String avatar(String player) {
+    int def = players.indexOf(player);
+    return FACES[p.getInt("face_" + player, def < 0 ? 0 : def % FACES.length) % FACES.length];
+  }
+  void nextAvatar(String player) {
+    int i = 0;
+    for (int k = 0; k < FACES.length; k++) if (FACES[k].equals(avatar(player))) i = k;
+    p.edit().putInt("face_" + player, (i + 1) % FACES.length).apply();
+  }
+  /* night leaderboard */
+  Map<String, Integer> wins() {
+    Map<String, Integer> m = new LinkedHashMap<>();
+    for (String line : p.getString("wins", "").split("\n")) {
+      int i = line.lastIndexOf('\t');
+      if (i > 0) m.put(line.substring(0, i), Integer.parseInt(line.substring(i + 1)));
+    }
+    return m;
+  }
+  void addWins(List<String> names) {
+    Map<String, Integer> m = wins();
+    for (String n : names) m.merge(n, 1, Integer::sum);
+    StringBuilder s = new StringBuilder();
+    for (Map.Entry<String, Integer> e : m.entrySet()) s.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+    put("wins", s.toString());
+  }
+  void clearWins() { put("wins", ""); }
+
   List<Cat> cats() {
     List<Cat> out = new ArrayList<>();
     for (String[] c : Data.CATS) out.add(new Cat(c[0], c[1], c[2], c[3]));

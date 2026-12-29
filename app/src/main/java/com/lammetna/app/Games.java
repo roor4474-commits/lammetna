@@ -17,7 +17,7 @@ final class Games {
     ui.screen(null, this::quit);
     ui.big("📱");
     ui.text("سلّم الموبايل لـ");
-    ui.big(name);
+    ui.big(ui.store.avatar(name) + "\n" + name);
     ui.muted("الباقين غمّضوا 👀");
     ui.wide("آني " + name + "، اعرض", true, then);
     ui.wide("طلوع من اللعبة", false, this::quit);
@@ -140,8 +140,9 @@ final class Games {
       if (w == null) { go.run(); return; }
       StringBuilder s = new StringBuilder();
       for (String p : ps) s.append(p).append(": ").append(role.get(p)).append('\n');
-      ui.sound.win();
-      result("فازوا " + w + " 🏆", s.toString().trim(), () -> mafia(ps));
+      List<String> winners = new ArrayList<>();
+      for (String p : ps) if (role.get(p).equals(MAF) == w.equals("المافيا")) winners.add(p);
+      ui.finish("فازوا " + w + " 🏆", s.toString().trim(), winners, () -> mafia(ps));
     }
     void day() {
       ui.screen("🗣️ النقاش والتصويت", Games.this::quit);
@@ -225,7 +226,9 @@ final class Games {
   }
   private void spyEnd(List<String> ps, List<String> spies, String place, boolean spyWon, String why) {
     if (spyWon) ui.sound.bad(); else ui.sound.win();
-    result(spyWon ? "فاز الجاسوس 🥷" : "انمسك الجاسوس 🎉", why + "\nالمكان: " + place + "\nالجاسوس: " + join(spies), () -> spy(ps));
+    List<String> winners = new ArrayList<>(spyWon ? spies : ps);
+    if (!spyWon) winners.removeAll(spies);
+    ui.finish(spyWon ? "فاز الجاسوس 🥷" : "انمسك الجاسوس 🎉", why + "\nالمكان: " + place + "\nالجاسوس: " + join(spies), winners, () -> spy(ps));
   }
 
   /* ---------- bara al-salfa ---------- */
@@ -295,6 +298,10 @@ final class Games {
         if (right) add(sc, out, 1);
         if (!caught) add(sc, out, 2);
         for (String p : ps) if (out.equals(votes.get(p))) add(sc, p, 1);
+        List<String> winners = new ArrayList<>();
+        if (!caught) winners.add(out);
+        else for (String p : ps) if (out.equals(votes.get(p))) winners.add(p);
+        ui.store.addWins(winners);
         ui.sound.win();
         result("برة السالفة: " + out, "السالفة: " + word.text + "\n" + (caught ? "انكشف" : "ما انكشف") + "، وتخمينه " + (right ? "صح ✅" : "غلط ❌") + "\n\n" + table(sc), () -> outSetup(ps, sc));
       });
@@ -348,7 +355,12 @@ final class Games {
       }
       ui.card(table(sc));
       ui.wide("ابدأ دوري", true, () -> handoff(p, () -> { got = 0; skips = 3; word = ui.store.pick(pool, 1).get(0); play(p); }));
-      ui.wide("إنهاء اللعبة", false, () -> { ui.sound.win(); result("خلصت اللعبة 🏆", table(sc), () -> charades(ps)); });
+      ui.wide("إنهاء اللعبة", false, () -> {
+        List<String> winners = new ArrayList<>();
+        int top = Collections.max(sc.values());
+        for (int i = 0; i < order.size() && top > 0; i++) if (sc.get(teams ? tn[i % 2] : order.get(i)) == top) winners.add(order.get(i));
+        ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> charades(ps));
+      });
     }
     void play(String p) {
       ui.screen(null, Games.this::quit);
@@ -400,7 +412,12 @@ final class Games {
       ui.text("الجولة " + (round + 1) + "\nالمشفّر: " + enc + "\nالمخمّن: " + guesser);
       ui.card(table(sc));
       ui.wide("ابدأ", true, this::encode);
-      if (round > 0) ui.wide("إنهاء اللعبة", false, () -> result("خلصت اللعبة 🏆", table(sc), () -> echo(ps)));
+      if (round > 0) ui.wide("إنهاء اللعبة", false, () -> {
+        List<String> winners = new ArrayList<>();
+        int top = Collections.max(sc.values());
+        for (String p : ps) if (top > 0 && sc.get(p) == top) winners.add(p);
+        ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> echo(ps));
+      });
     }
     void encode() {
       bids.clear();
@@ -477,7 +494,7 @@ final class Games {
       List<String> win = new ArrayList<>();
       for (String p : ps) if (sc.get(p) == top) win.add(p);
       boolean done = top >= 10 && win.size() == 1;
-      if (done) ui.sound.win(); else ui.sound.end();
+      if (done) { ui.sound.win(); ui.store.addWins(win); } else ui.sound.end();
       ui.screen("🔓 الكشف", Games.this::quit);
       ui.muted("الكلمتين");
       ui.big(join(secret));

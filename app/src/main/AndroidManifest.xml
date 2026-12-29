@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- no permissions at all: the app never touches the network -->
+    <!-- no network permission: the app never goes online -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application android:label="جمعتنا" android:icon="@mipmap/icon" android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait"

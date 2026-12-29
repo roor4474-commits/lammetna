@@ -52,4 +52,26 @@ final class Logic {
     }
     return false;
   }
+
+  /* ludo: progress -1 = in yard, 0..50 = shared track, 51..55 = home column, 56 = home */
+  static final int LUDO_HOME = 56;
+  static final int[] SAFE = {0, 8, 13, 21, 26, 34, 39, 47};
+  static int cellOf(int color, int progress) { return (color * 13 + progress) % 52; }
+  static boolean safe(int cell) { for (int s : SAFE) if (s == cell) return true; return false; }
+  static boolean canMove(int progress, int die) { return progress < 0 ? die == 6 : progress + die <= LUDO_HOME; }
+  /* moves a token, sends captured tokens back to their yard, returns how many were captured */
+  static int move(int[][] pos, int[] colors, int player, int token, int die) {
+    int from = pos[player][token], to = from < 0 ? 0 : from + die;
+    pos[player][token] = to;
+    int hit = 0;
+    if (to <= 50) {
+      int cell = cellOf(colors[player], to);
+      if (!safe(cell))
+        for (int p = 0; p < pos.length; p++)
+          for (int t = 0; t < 4; t++)
+            if (p != player && pos[p][t] >= 0 && pos[p][t] <= 50 && cellOf(colors[p], pos[p][t]) == cell) { pos[p][t] = -1; hit++; }
+    }
+    return hit;
+  }
+  static boolean allHome(int[] tokens) { for (int t : tokens) if (t != LUDO_HOME) return false; return true; }
 }

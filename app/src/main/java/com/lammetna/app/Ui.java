@@ -2,6 +2,9 @@ package com.lammetna.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -180,6 +183,22 @@ abstract class Ui extends Activity {
   void ask(String s, Runnable yes) {
     new AlertDialog.Builder(this).setMessage(s).setPositiveButton("إي", (d, w) -> yes.run()).setNegativeButton("لا", null).show();
   }
+  void buzz(int ms) {
+    if (!store.flag("buzz")) return;
+    try {
+      Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+      if (v != null) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+    } catch (RuntimeException ignored) { }
+  }
+  /* little bounce for reveals and wins */
+  void pop(View v) {
+    v.setScaleX(.4f);
+    v.setScaleY(.4f);
+    v.animate().scaleX(1f).scaleY(1f).setDuration(350).start();
+  }
+  /* shared end screen: records the winners for the night leaderboard */
+  abstract void finish(String title, String body, List<String> winners, Runnable again);
+
   void stopClock() { if (clock != null) handler.removeCallbacks(clock); clock = null; paused = false; }
   void togglePause() { paused = !paused; }
   void later(int ms, Runnable r) { handler.postDelayed(r, ms); }
