@@ -1,0 +1,199 @@
+package com.lammetna.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/* native screen toolkit: every screen is built from real Android views */
+abstract class Ui extends Activity {
+  static final String[][] THEMES = {
+    // id, label, background, card, text, muted, accent, on-accent
+    {"sky", "أبيض وأزرق", "#eef5fb", "#ffffff", "#1d2b3a", "#5d6f82", "#2f6fb0", "#ffffff"},
+    {"green", "أخضر", "#edf6ee", "#fbfefb", "#173022", "#547061", "#27774a", "#ffffff"},
+    {"violet", "بنفسجي وأسود", "#0c0a12", "#1a1626", "#efeafc", "#a89fc2", "#9d6bff", "#140b26"},
+    {"gold", "أصفر وأسود", "#0d0d0b", "#1b1a15", "#f8f3df", "#b4ac8d", "#f5c518", "#171300"},
+    {"clay", "كريمي وطابوقي", "#f6efe2", "#fffaf0", "#35302a", "#6f675c", "#a9512f", "#ffffff"},
+    {"night", "ليلي تركواز", "#0b1622", "#132334", "#e6f1fb", "#93aac0", "#38bdae", "#04201d"}
+  };
+  static final int BG = 2, CARD = 3, TEXT = 4, MUTED = 5, ACCENT = 6, ON = 7;
+
+  Store store;
+  Sound sound;
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private Runnable clock, back;
+  private boolean paused;
+  private ScrollView scroll;
+  LinearLayout page;
+  AlertDialog dialog;
+  void dismiss() { if (dialog != null) dialog.dismiss(); dialog = null; }
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    store = new Store(this);
+    sound = new Sound(store);
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+  }
+  @Override protected void onResume() { super.onResume(); sound.music(true); }
+  @Override protected void onPause() { super.onPause(); sound.music(false); }
+  @Override public void onBackPressed() { if (back != null) back.run(); else super.onBackPressed(); }
+
+  int color(int i) {
+    for (String[] t : THEMES) if (t[0].equals(store.theme())) return Color.parseColor(t[i]);
+    return Color.parseColor(THEMES[0][i]);
+  }
+  int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+  void screen(String title, Runnable onBack) {
+    stopClock();
+    back = onBack;
+    scroll = new ScrollView(this);
+    scroll.setBackgroundColor(color(BG));
+    scroll.setFillViewport(true);
+    page = new LinearLayout(this);
+    page.setOrientation(LinearLayout.VERTICAL);
+    page.setPadding(dp(14), dp(14), dp(14), dp(28));
+    scroll.addView(page);
+    setContentView(scroll);
+    getWindow().setStatusBarColor(color(BG));
+    getWindow().setNavigationBarColor(color(BG));
+    boolean dark = store.theme().equals("violet") || store.theme().equals("gold") || store.theme().equals("night");
+    getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    if (title != null) {
+      LinearLayout head = row();
+      if (onBack != null) head.addView(button("➜", false, onBack), new LinearLayout.LayoutParams(dp(56), dp(48)));
+      TextView t = label(title, 21, color(TEXT));
+      t.setTypeface(Typeface.DEFAULT_BOLD);
+      t.setPadding(dp(10), 0, dp(10), 0);
+      head.addView(t);
+      page.addView(head);
+    }
+  }
+  private GradientDrawable shape(int fill) {
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(fill);
+    g.setCornerRadius(dp(16));
+    g.setStroke(dp(1), (color(MUTED) & 0x00ffffff) | 0x55000000);
+    return g;
+  }
+  LinearLayout row() {
+    LinearLayout r = new LinearLayout(this);
+    r.setOrientation(LinearLayout.HORIZONTAL);
+    r.setGravity(Gravity.CENTER_VERTICAL);
+    return r;
+  }
+  TextView label(String s, int size, int colour) {
+    TextView t = new TextView(this);
+    t.setText(s);
+    t.setTextSize(size);
+    t.setTextColor(colour);
+    return t;
+  }
+  private TextView centered(String s, int size, int colour) {
+    TextView t = label(s, size, colour);
+    t.setGravity(Gravity.CENTER);
+    t.setPadding(0, dp(6), 0, dp(6));
+    page.addView(t);
+    return t;
+  }
+  TextView text(String s) { return centered(s, 16, color(TEXT)); }
+  TextView muted(String s) { return centered(s, 14, color(MUTED)); }
+  TextView big(String s) { TextView t = centered(s, 30, color(TEXT)); t.setTypeface(Typeface.DEFAULT_BOLD); return t; }
+  TextView card(String s) {
+    TextView t = label(s, 16, color(TEXT));
+    t.setBackground(shape(color(CARD)));
+    t.setPadding(dp(16), dp(14), dp(16), dp(14));
+    t.setLineSpacing(0, 1.25f);
+    page.addView(t, gap());
+    return t;
+  }
+  private LinearLayout.LayoutParams gap() {
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = dp(10);
+    return p;
+  }
+  Button button(String s, boolean selected, Runnable r) {
+    Button b = new Button(this);
+    b.setText(s);
+    b.setAllCaps(false);
+    b.setTextSize(16);
+    b.setSoundEffectsEnabled(false);
+    b.setStateListAnimator(null);
+    b.setMinHeight(dp(48));
+    b.setPadding(dp(6), dp(8), dp(6), dp(8));
+    b.setBackground(shape(color(selected ? ACCENT : CARD)));
+    b.setTextColor(color(selected ? ON : TEXT));
+    b.setOnClickListener(v -> { sound.click(); r.run(); });
+    return b;
+  }
+  Button wide(String s, boolean primary, Runnable r) {
+    Button b = button(s, primary, r);
+    page.addView(b, gap());
+    return b;
+  }
+  /* buttons in equal columns; selected may be null */
+  void grid(List<String> items, int columns, List<Integer> selected, IntConsumer onClick) {
+    LinearLayout r = null;
+    for (int i = 0; i < items.size(); i++) {
+      if (i % columns == 0) { r = row(); r.setGravity(Gravity.FILL_VERTICAL); page.addView(r, gap()); }
+      final int k = i;
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+      p.setMarginStart(dp(4));
+      p.setMarginEnd(dp(4));
+      r.addView(button(items.get(i), selected != null && selected.contains(i), () -> onClick.accept(k)), p);
+    }
+    for (int i = items.size(); r != null && i % columns != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+  }
+  EditText input(String hint, int lines) {
+    EditText e = new EditText(this);
+    e.setHint(hint);
+    e.setTextColor(color(TEXT));
+    e.setHintTextColor(color(MUTED));
+    e.setBackground(shape(color(CARD)));
+    e.setPadding(dp(14), dp(12), dp(14), dp(12));
+    if (lines == 1) e.setSingleLine(true); else e.setMinLines(lines);
+    page.addView(e, gap());
+    return e;
+  }
+  void toast(String s) { new AlertDialog.Builder(this).setMessage(s).setPositiveButton("تمام", null).show(); }
+  void ask(String s, Runnable yes) {
+    new AlertDialog.Builder(this).setMessage(s).setPositiveButton("إي", (d, w) -> yes.run()).setNegativeButton("لا", null).show();
+  }
+  void stopClock() { if (clock != null) handler.removeCallbacks(clock); clock = null; paused = false; }
+  void togglePause() { paused = !paused; }
+  void later(int ms, Runnable r) { handler.postDelayed(r, ms); }
+  void countdown(int seconds, TextView view, Runnable done) {
+    stopClock();
+    final int[] left = {seconds};
+    view.setText(time(seconds));
+    clock = new Runnable() {
+      @Override public void run() {
+        if (!paused) {
+          left[0]--;
+          view.setText(time(left[0]));
+          if (left[0] <= 10) view.setTextColor(Color.parseColor("#e0533d"));
+          if (left[0] > 0 && left[0] <= 5) sound.tick();
+          if (left[0] <= 0) { clock = null; sound.end(); if (done != null) done.run(); return; }
+        }
+        handler.postDelayed(this, 1000);
+      }
+    };
+    handler.postDelayed(clock, 1000);
+  }
+  private static String time(int s) { return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+}
