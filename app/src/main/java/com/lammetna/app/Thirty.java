@@ -1,5 +1,6 @@
 package com.lammetna.app;
 
+import android.widget.Button;
 import android.widget.TextView;
 import java.util.*;
 
@@ -8,6 +9,7 @@ final class Thirty {
   private final MainActivity ui;
   private List<String> ps;
   private int[] score;
+  private boolean mixed;
 
   Thirty(MainActivity ui) { this.ui = ui; }
 
@@ -16,6 +18,7 @@ final class Thirty {
   void start(List<String> two) {
     ps = two;
     score = new int[2];
+    mixed = false;
     intro("🧑‍⚖️ الموبايل عند الحكم", "الحكم هو اللي يقرا السؤال ويقرر الإجابة صح لو غلط.\nالمتسابقين: " + ps.get(0) + " ضد " + ps.get(1), () -> round1(0));
   }
   private void header(String title) {
@@ -39,72 +42,112 @@ final class Thirty {
     return ui.store.pick(l, 1).get(0).text;
   }
 
+  /* a topic never repeats until the whole pool was used */
+  private Lists.Topic topic(String kind) {
+    List<Lists.Topic> all = Lists.complete();
+    if (mixed) all.addAll(Lists.open());
+    List<String> titles = new ArrayList<>();
+    for (Lists.Topic t : all) titles.add(t.title);
+    String picked = draw(kind, titles.toArray(new String[0]));
+    return all.get(titles.indexOf(picked));
+  }
+  private void answersHeader(Lists.Topic t) {
+    ui.text("📋 الأجوبة (للحكم فقط) · " + t.items.length + (t.complete ? " جواب" : " مثال"));
+    if (!t.note.isEmpty()) ui.muted(t.note);
+  }
+
   /* ---------- 1: what do you know ---------- */
   private void round1(int q) {
     if (q >= 3) { intro("الجولة 2: المزاد 💰", "كل واحد يگول شكد يگدر يعدد، ويتزايدون لحد ما واحد يگول للثاني «اشتغل».\nوقدامه 30 ثانية يعددهن.", () -> round2(0)); return; }
-    if (q == 0) { intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.", () -> list(0, 0, draw("t1", Bank.LISTS), new int[2], new boolean[]{true, true}, 0)); return; }
-    list(q, q % 2, draw("t1", Bank.LISTS), new int[2], new boolean[]{true, true}, 0);
+    if (q == 0) {
+      intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0));
+      ui.wide("يلا، ويا أسئلة مفتوحة (أشياء منزلية، حيوانات...)", false, () -> { mixed = true; ask1(0); });
+      return;
+    }
+    ask1(q);
   }
-  private void list(int q, int turn, String topic, int[] strikes, boolean[] pass, int count) {
+  private void ask1(int q) { list(q, q % 2, topic("t1"), new int[2], new boolean[]{true, true}, new ArrayList<>()); }
+  /* said holds the accepted answers, "" for one that was not on the list */
+  private void list(int q, int turn, Lists.Topic topic, int[] strikes, boolean[] pass, List<String> said) {
     header("ماذا تعرف " + (q + 1) + " من 3");
-    ui.muted("السؤال");
-    ui.big("عدّد: " + topic);
-    ui.text("الدور على " + ps.get(turn) + "   ·   انعدّت " + count);
+    ui.big("عدّد: " + topic.title);
+    ui.text("الدور على " + ps.get(turn) + "   ·   انعدّت " + said.size());
     for (int i = 0; i < 2; i++) ui.muted(ps.get(i) + ": " + marks(strikes[i]) + (pass[i] ? "   باص متوفر" : "   الباص خلص"));
-    ui.wide("✅ صح", true, () -> { ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, count + 1); });
-    ui.wide("❌ سترايك", false, () -> {
+    ui.wide("❌ سترايك", true, () -> {
       strikes[turn]++;
       ui.sound.bad(); ui.buzz(150);
       if (strikes[turn] >= 3) {
         point(1 - turn, 1);
         intro(ps.get(1 - turn) + " أخذ السؤال 👏", ps.get(turn) + " صارله ثلاث سترايكات.", () -> round1(q + 1));
-      } else list(q, 1 - turn, topic, strikes, pass, count);
+      } else list(q, 1 - turn, topic, strikes, pass, said);
     });
-    if (pass[turn]) ui.wide("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, count); });
-    if (count == 0) ui.wide("🔄 غيّر السؤال", false, () -> list(q, turn, draw("t1", Bank.LISTS), strikes, pass, 0));
+    if (pass[turn]) ui.wide("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); });
+    ui.wide("✅ صح (مو بالقائمة)", false, () -> { said.add(""); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
+    if (!said.isEmpty()) ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, 1 - turn, topic, strikes, pass, said); });
+    else ui.wide("🔄 غيّر السؤال", false, () -> list(q, turn, topic("t1"), strikes, pass, said));
+    answersHeader(topic);
+    List<String> left = new ArrayList<>(Arrays.asList(topic.items));
+    left.removeAll(said);
+    ui.grid(left, 3, null, i -> { said.add(left.get(i)); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
   }
   private static String marks(int n) { return n == 0 ? "○○○" : n == 1 ? "❌○○" : n == 2 ? "❌❌○" : "❌❌❌"; }
 
   /* ---------- 2: auction ---------- */
   private void round2(int q) {
     if (q >= 3) { intro("الجولة 3: الجرس 🔔", "10 أسئلة سريعة. أسرع واحد يجاوب صح ياخذ النقطة.", () -> quiz(false, 0)); return; }
-    bid(q, draw("t2", Bank.LISTS), 0, -1);
+    bid(q, topic("t2"), 0, -1);
   }
-  private void bid(int q, String topic, int amount, int leader) {
+  private void bid(int q, Lists.Topic topic, int amount, int leader) {
     header("المزاد " + (q + 1) + " من 3");
-    ui.big(topic);
+    ui.big(topic.title);
     ui.text(leader < 0 ? "منو يبدي المزايدة؟" : ps.get(leader) + " يگول: أعدد " + amount);
-    ui.grid(Arrays.asList(ps.get(0) + "  +1", ps.get(1) + "  +1"), 2, null, i -> bid(q, topic, amount + 1, i));
+    ui.grid(Arrays.asList(ps.get(0) + "  +1", ps.get(1) + "  +1"), 2, null, i -> {
+      if (topic.complete && amount >= topic.items.length) { ui.toast("الأجوبة كلها " + topic.items.length + " بس."); return; }
+      bid(q, topic, amount + 1, i);
+    });
     if (leader >= 0) {
       if (amount > 1) ui.wide("−1 تصحيح", false, () -> bid(q, topic, amount - 1, leader));
       ui.wide("🗣️ " + ps.get(1 - leader) + " گال: اشتغل!", true, () -> ready(q, topic, amount, leader));
     }
-    if (leader < 0) ui.wide("🔄 غيّر السؤال", false, () -> bid(q, draw("t2", Bank.LISTS), 0, -1));
+    if (leader < 0) ui.wide("🔄 غيّر السؤال", false, () -> bid(q, topic("t2"), 0, -1));
+    answersHeader(topic);
+    ui.card(String.join("، ", topic.items));
   }
-  private void ready(int q, String topic, int need, int who) {
+  private void ready(int q, Lists.Topic topic, int need, int who) {
     header("جاهز؟");
     ui.big(ps.get(who));
-    ui.text("لازم يعدد " + need + " من: " + topic + "\nخلال 30 ثانية");
+    ui.text("لازم يعدد " + need + " من: " + topic.title + "\nخلال 30 ثانية");
     ui.wide("⏱️ ابدأ الوقت", true, () -> counting(q, topic, need, who));
   }
-  private void counting(int q, String topic, int need, int who) {
-    header("عدّد: " + topic);
+  private void counting(int q, Lists.Topic topic, int need, int who) {
+    header("عدّد: " + topic.title);
     TextView clock = ui.big("");
-    TextView left = ui.big("0 من " + need);
-    final int[] n = {0};
+    TextView count = ui.big("0 من " + need);
+    Set<Integer> marked = new HashSet<>();
+    final int[] extra = {0};
     final boolean[] over = {false};
-    ui.wide("✅ واحد صح", true, () -> {
+    /* the screen is not rebuilt here, so the clock keeps running */
+    Runnable update = () -> {
+      int n = marked.size() + extra[0];
+      count.setText(n + " من " + need);
+      if (!over[0] && n >= need) { over[0] = true; point(who, 1); intro("سوّاها " + ps.get(who) + " 🔥", "عدد " + need + " قبل ما يخلص الوقت.", () -> round2(q + 1)); }
+    };
+    ui.wide("✅ صح (مو بالقائمة)", false, () -> { if (over[0]) return; extra[0]++; ui.sound.tick(); update.run(); });
+    ui.wide("↩️ شيل واحد من برة القائمة", false, () -> { if (!over[0] && extra[0] > 0) { extra[0]--; update.run(); } });
+    answersHeader(topic);
+    List<Button> buttons = new ArrayList<>();
+    buttons.addAll(ui.grid(Arrays.asList(topic.items), 3, null, i -> {
       if (over[0]) return;
-      n[0]++;
-      left.setText(n[0] + " من " + need);
-      ui.sound.tick();
-      if (n[0] >= need) { over[0] = true; point(who, 1); intro("سوّاها " + ps.get(who) + " 🔥", "عدد " + need + " قبل ما يخلص الوقت.", () -> round2(q + 1)); }
-    });
-    ui.wide("↩️ شيل واحد", false, () -> { if (n[0] > 0) { n[0]--; left.setText(n[0] + " من " + need); } });
+      boolean on = !marked.remove(i);
+      if (on) { marked.add(i); ui.sound.tick(); }
+      buttons.get(i).setBackground(ui.shape(ui.color(on ? Ui.ACCENT : Ui.CARD)));
+      buttons.get(i).setTextColor(ui.color(on ? Ui.ON : Ui.TEXT));
+      update.run();
+    }));
     ui.countdown(30, clock, () -> {
       over[0] = true;
       point(1 - who, 1);
-      intro("خلص الوقت ⏰", ps.get(who) + " عدد " + n[0] + " من " + need + "، فالنقطة إلى " + ps.get(1 - who), () -> round2(q + 1));
+      intro("خلص الوقت ⏰", ps.get(who) + " عدد " + (marked.size() + extra[0]) + " من " + need + "، فالنقطة إلى " + ps.get(1 - who), () -> round2(q + 1));
     });
   }
 
