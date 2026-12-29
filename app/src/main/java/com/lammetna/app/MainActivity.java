@@ -4,7 +4,15 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.TextView;
 import java.util.*;
@@ -39,32 +47,98 @@ public class MainActivity extends Ui {
         "• بدورك ارسم خط بين نقطتين.\n• اللي يسد مربع ياخذه ويلعب مرة ثانية.\n• الأكثر مربعات يفوز.", bd::dots));
     games.add(new Game("four", "أربعة على خط", "🔴", 2, 5, "طاولة", "صف أربع أقراص ورا بعض.",
         "• بدورك نزّل قرص بعمود.\n• أول 4 على خط أفقي أو عمودي أو مائل يفوز.", bd::four));
-    if (store.players.size() >= 2) home("الكل"); else splash();
+    splash();
   }
 
   private void splash() {
     screen(null, null);
-    big("🎉\nلمّتنا");
-    muted("ألعاب تجمعات على موبايل واحد، بلا نت");
-    wide("يلا نبلش", true, () -> players(null));
+    int cream = Color.parseColor("#fbf3e6"), ink = Color.parseColor("#4a3142");
+    View root = (View) page.getParent();
+    root.setBackgroundColor(cream);
+    getWindow().setStatusBarColor(cream);
+    getWindow().setNavigationBarColor(cream);
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    page.setGravity(Gravity.CENTER);
+    ImageView logo = new ImageView(this);
+    logo.setImageResource(R.drawable.logo);
+    logo.setAdjustViewBounds(true);
+    page.addView(logo, new LinearLayout.LayoutParams(dp(280), -2));
+    TextView name = big("جمعتنا");
+    name.setTextColor(ink);
+    TextView about = text("ألعاب لمّة الأهل والأصدقاء\nعلى موبايل واحد وبلا نت");
+    about.setTextColor(Color.parseColor("#7d6675"));
+    LinearLayout dots = row();
+    dots.setGravity(Gravity.CENTER);
+    for (String c : new String[]{"#ef7f72", "#e9a23b", "#3fa796", "#9b8ac4"}) {
+      TextView d = label("●", 22, Color.parseColor(c));
+      d.setPadding(dp(6), dp(10), dp(6), dp(18));
+      dots.addView(d);
+    }
+    page.addView(dots);
+    Button go = wide("يلا نبلش", false, () -> { if (store.players.size() >= 2) home(); else players(null); });
+    go.setBackground(shape(Color.parseColor("#a8506b")));
+    go.setTextColor(Color.WHITE);
   }
-  void home() { home("الكل"); }
-  private void home(String filter) {
-    screen("🎉 لمّتنا", null);
-    List<String> kinds = Arrays.asList("الكل", "خداع", "حركة", "كلمات", "طاولة");
-    grid(kinds, 5, Collections.singletonList(kinds.indexOf(filter)), i -> home(kinds.get(i)));
-    List<Game> shown = new ArrayList<>();
-    List<String> names = new ArrayList<>();
-    for (Game g : games) if (filter.equals("الكل") || g.kind.equals(filter)) { shown.add(g); names.add(g.icon + "\n" + g.name + "\n" + g.min + " - " + g.max + " لاعب"); }
-    grid(names, 2, null, i -> intro(shown.get(i), null));
+
+  void home() {
+    screen("جمعتنا", null);
+    String[][] sections = {{"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
+    boolean light = store.theme().equals("pastel");
+    for (String[] section : sections) {
+      TextView h = text(section[1]);
+      h.setGravity(Gravity.START);
+      h.setTextSize(19);
+      List<Game> shown = new ArrayList<>();
+      List<String> names = new ArrayList<>();
+      for (Game g : games) if (g.kind.equals(section[0])) { shown.add(g); names.add(g.icon + "\n" + g.name + "\nمن " + g.min + " إلى " + g.max + " لاعب"); }
+      for (Button b : grid(names, 2, null, i -> intro(shown.get(i), null))) {
+        b.setMinimumHeight(dp(108));
+        if (light) b.setBackground(shape(Color.parseColor(section[2])));
+      }
+    }
+    text("");
     grid(Arrays.asList("👥 اللاعبين (" + store.players.size() + ")", "🗂️ الكلمات", "📖 القواعد", "⚙️ الإعدادات"), 2, null, i -> {
       if (i == 0) players(null); else if (i == 1) words(); else if (i == 2) rules(); else settings();
     });
   }
+
   private void players(Runnable next) {
-    screen("👥 اللاعبين", store.players.size() >= 2 ? this::home : null);
-    EditText name = input("اسم اللاعب", 1);
-    wide("ضيف", true, () -> {
+    screen("👥 اللاعبين", store.players.size() >= 2 ? this::home : this::splash);
+    EditText name = input("اكتب اسم اللاعب", 1);
+    name.setImeOptions(EditorInfo.IME_ACTION_DONE);
+    Button add = wide("➕ ضيف لاعب", true, () -> { });
+    TextView count = muted("");
+    LinearLayout list = new LinearLayout(this);
+    list.setOrientation(LinearLayout.VERTICAL);
+    page.addView(list, new LinearLayout.LayoutParams(-1, -2));
+    wide("تم", true, () -> {
+      if (store.players.size() < 2) toast("تحتاجون لاعبين على الأقل.");
+      else if (next != null) next.run();
+      else home();
+    });
+    /* only the list is redrawn, so the keyboard and the input stay put */
+    Runnable refresh = new Runnable() {
+      @Override public void run() {
+        count.setText(store.players.size() + " من 12 لاعب");
+        list.removeAllViews();
+        for (int i = 0; i < store.players.size(); i++) {
+          final String p = store.players.get(i);
+          LinearLayout r = row();
+          TextView t = label((i + 1) + ".  " + p, 18, color(TEXT));
+          t.setBackground(shape(color(CARD)));
+          t.setPadding(dp(16), dp(12), dp(16), dp(12));
+          r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+          Button del = button("✕", false, () -> { store.players.remove(p); store.savePlayers(); run(); });
+          LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(dp(56), dp(50));
+          d.setMarginStart(dp(8));
+          r.addView(del, d);
+          LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+          lp.topMargin = dp(8);
+          list.addView(r, lp);
+        }
+      }
+    };
+    Runnable addName = () -> {
       String n = name.getText().toString().trim();
       if (n.isEmpty()) return;
       if (n.length() > 18) n = n.substring(0, 18);
@@ -72,13 +146,16 @@ public class MainActivity extends Ui {
       for (String p : store.players) if (Logic.norm(p).equals(Logic.norm(n))) { toast("هذا الاسم موجود."); return; }
       store.players.add(n);
       store.savePlayers();
-      players(next);
+      name.setText("");
+      name.requestFocus();
+      refresh.run();
+    };
+    add.setOnClickListener(v -> { sound.click(); addName.run(); });
+    name.setOnEditorActionListener((v, action, event) -> {
+      if (event == null || event.getAction() == KeyEvent.ACTION_DOWN) addName.run();
+      return true;
     });
-    muted(store.players.size() + " من 12 · اضغط الاسم حتى تحذفه");
-    List<String> l = new ArrayList<>();
-    for (String p : store.players) l.add(p + "  ✕");
-    grid(l, 2, null, i -> ask("تحذف " + store.players.get(i) + "؟", () -> { store.players.remove(i); store.savePlayers(); players(next); }));
-    if (store.players.size() >= 2) wide("تم", true, next != null ? next : this::home);
+    refresh.run();
   }
   private void intro(Game g, List<String> chosen) {
     final List<String> sel = chosen != null ? chosen : new ArrayList<>(store.players.subList(0, Math.min(g.max, store.players.size())));

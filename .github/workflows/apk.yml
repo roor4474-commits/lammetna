@@ -12,8 +12,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk lammetna.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk jamaatna.apk
       - uses: actions/upload-artifact@v4
-        with: { name: lammetna-apk, path: lammetna.apk }
-      - run: gh release create "build-${{ github.run_number }}" lammetna.apk --title "لمّتنا ${{ github.run_number }}" --target "${{ github.sha }}"
+        with: { name: jamaatna-apk, path: jamaatna.apk }
+      - run: gh release create "build-${{ github.run_number }}" jamaatna.apk --title "جمعتنا ${{ github.run_number }}" --target "${{ github.sha }}"
         env: { GH_TOKEN: "${{ github.token }}" }

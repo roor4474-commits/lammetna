@@ -30,7 +30,7 @@ final class Store {
     } catch (JSONException ignored) { }
   }
   private void put(String k, String v) { p.edit().putString(k, v).apply(); }
-  String theme() { return p.getString("theme", "sky"); }
+  String theme() { return p.getString("theme", "pastel"); }
   void theme(String t) { put("theme", t); }
   boolean flag(String k) { return p.getBoolean(k, !k.equals("music")); }
   void toggle(String k) { p.edit().putBoolean(k, !flag(k)).apply(); }

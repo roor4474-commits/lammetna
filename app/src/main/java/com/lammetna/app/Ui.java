@@ -16,6 +16,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
@@ -23,6 +24,7 @@ import java.util.function.IntConsumer;
 abstract class Ui extends Activity {
   static final String[][] THEMES = {
     // id, label, background, card, text, muted, accent, on-accent
+    {"pastel", "كريمي باستيل", "#fbf3e6", "#fffdf8", "#4a3142", "#7d6675", "#a8506b", "#ffffff"},
     {"sky", "أبيض وأزرق", "#eef5fb", "#ffffff", "#1d2b3a", "#5d6f82", "#2f6fb0", "#ffffff"},
     {"green", "أخضر", "#edf6ee", "#fbfefb", "#173022", "#547061", "#27774a", "#ffffff"},
     {"violet", "بنفسجي وأسود", "#0c0a12", "#1a1626", "#efeafc", "#a89fc2", "#9d6bff", "#140b26"},
@@ -84,7 +86,7 @@ abstract class Ui extends Activity {
       page.addView(head);
     }
   }
-  private GradientDrawable shape(int fill) {
+  GradientDrawable shape(int fill) {
     GradientDrawable g = new GradientDrawable();
     g.setColor(fill);
     g.setCornerRadius(dp(16));
@@ -147,17 +149,21 @@ abstract class Ui extends Activity {
     return b;
   }
   /* buttons in equal columns; selected may be null */
-  void grid(List<String> items, int columns, List<Integer> selected, IntConsumer onClick) {
+  List<Button> grid(List<String> items, int columns, List<Integer> selected, IntConsumer onClick) {
     LinearLayout r = null;
+    List<Button> made = new ArrayList<>();
     for (int i = 0; i < items.size(); i++) {
-      if (i % columns == 0) { r = row(); r.setGravity(Gravity.FILL_VERTICAL); page.addView(r, gap()); }
+      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); page.addView(r, gap()); }
       final int k = i;
-      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
       p.setMarginStart(dp(4));
       p.setMarginEnd(dp(4));
-      r.addView(button(items.get(i), selected != null && selected.contains(i), () -> onClick.accept(k)), p);
+      Button b = button(items.get(i), selected != null && selected.contains(i), () -> onClick.accept(k));
+      r.addView(b, p);
+      made.add(b);
     }
     for (int i = items.size(); r != null && i % columns != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+    return made;
   }
   EditText input(String hint, int lines) {
     EditText e = new EditText(this);

@@ -1,4 +1,4 @@
-# Lammetna
+# جمعتنا
 
-Native Android (Java). Push to GitHub: Actions builds lammetna.apk and attaches it to a Release.
+Native Android (Java). Push to GitHub: Actions builds jamaatna.apk and attaches it to a Release.
 Local build: open in Android Studio, or `gradle assembleDebug` (JDK 17, Android SDK 34).
