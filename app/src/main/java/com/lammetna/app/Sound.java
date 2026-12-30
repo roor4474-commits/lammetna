@@ -68,6 +68,42 @@ final class Sound {
     for (int i = 0; i < RATE / 3; i++) put(out, (int) (.85 * RATE) + i, Math.sin(2 * Math.PI * 70 * i / RATE) * Math.exp(-i / 1800.0) * .8);
     once(out);
   }
+  /* a die rattling across the table: sharp knocks that slow down, then one thud */
+  void dice() {
+    if (!store.flag("alerts")) return;
+    short[] out = new short[RATE * 11 / 10];
+    java.util.Random r = new java.util.Random();
+    double at = 0, gap = .045;
+    while (at < .9) {
+      double pitch = 1400 + r.nextInt(1500), loud = .32 * (1 - at * .5);
+      for (int i = 0; i < 420; i++) put(out, (int) (at * RATE) + i, (Math.sin(2 * Math.PI * pitch * i / RATE) * .5 + (r.nextDouble() - .5)) * Math.exp(-i / 70.0) * loud);
+      at += gap + r.nextDouble() * .02;
+      gap *= 1.11;
+    }
+    for (int i = 0; i < 2000; i++) put(out, (int) (.98 * RATE) + i, Math.sin(2 * Math.PI * 240 * i / RATE) * Math.exp(-i / 320.0) * .5);
+    once(out);
+  }
+  /* soft wooden tap, rising a little with every square */
+  void step(int n) {
+    if (!store.flag("alerts")) return;
+    short[] out = new short[RATE / 10];
+    double pitch = 420 * Math.pow(1.06, Math.min(n, 12));
+    for (int i = 0; i < out.length; i++) put(out, i, Math.sin(2 * Math.PI * pitch * i / RATE) * Math.exp(-i / 260.0) * .3);
+    once(out);
+  }
+  private void sweep(double from, double to, double seconds, double buzz) {
+    if (!store.flag("alerts")) return;
+    short[] out = new short[(int) (RATE * seconds)];
+    double phase = 0;
+    for (int i = 0; i < out.length; i++) {
+      double t = i / (double) out.length;
+      phase += 2 * Math.PI * (from + (to - from) * t) / RATE;
+      put(out, i, Math.sin(phase) * Math.sin(Math.PI * t) * .2 * (1 - buzz + buzz * Math.abs(Math.sin(i / 260.0))));
+    }
+    once(out);
+  }
+  void climb() { sweep(330, 1320, .9, .8); }
+  void slide() { sweep(900, 140, 1.0, .25); }
   void applause() {
     if (!store.flag("ambient")) return;
     short[] out = new short[RATE * 3];

@@ -41,9 +41,19 @@ final class Store {
 
   int face(String player) {
     int def = players.indexOf(player);
-    return p.getInt("face_" + player, def < 0 ? 0 : def) % Face.COUNT;
+    return p.getInt("face_" + player, (def < 0 ? 0 : def) % Face.COUNT);
   }
-  void nextFace(String player) { p.edit().putInt("face_" + player, (face(player) + 1) % Face.COUNT).apply(); }
+  void nextFace(String player) {
+    List<Integer> looks = new ArrayList<>();
+    for (int i = 0; i < Face.COUNT; i++) looks.add(i);
+    if (journey() >= 3) looks.add(Face.NINJA);
+    if (journey() >= 6) looks.add(Face.ASTRONAUT);
+    if (journey() >= 12) looks.add(Face.KING);
+    p.edit().putInt("face_" + player, looks.get((looks.indexOf(face(player)) + 1) % looks.size())).apply();
+  }
+  int number(String k) { return p.getInt(k, 0); }
+  void number(String k, int v) { p.edit().putInt(k, v).apply(); }
+  int journey() { return number("journey"); }
   /* counters behind the end of night titles */
   private static final String[] STATS = {"liar", "doctor", "firstdead", "detective", "luck"};
   Map<String, Integer> stat(String key) { return counts("stat_" + key); }

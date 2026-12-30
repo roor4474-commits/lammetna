@@ -36,10 +36,14 @@ abstract class Ui extends Activity {
     {"clay", "كريمي وطابوقي", "#f6efe2", "#fffaf0", "#35302a", "#6f675c", "#a9512f", "#ffffff"},
     {"gahwa", "گهوة بغدادية", "#f3e3c8", "#fff8ea", "#3b2414", "#76563c", "#8c3b1e", "#ffffff"},
     {"ramadan", "سهرة رمضان", "#101236", "#1c1f4d", "#fdf3d6", "#b9b4dc", "#f2b84b", "#2a1a00"},
-    {"night", "ليلي تركواز", "#0b1622", "#132334", "#e6f1fb", "#93aac0", "#38bdae", "#04201d"}
+    {"night", "ليلي تركواز", "#0b1622", "#132334", "#e6f1fb", "#93aac0", "#38bdae", "#04201d"},
+    {"royal", "ملكي (جائزة الرحلة)", "#1a1038", "#2a1b55", "#fff6d8", "#c2b4e8", "#e9b949", "#2a1a00"}
   };
   static final int BG = 2, CARD = 3, TEXT = 4, MUTED = 5, ACCENT = 6, ON = 7;
 
+  static final String BOT = "الكمبيوتر 🤖";
+  /* strength of the computer opponent */
+  int level = 1;
   Store store;
   Sound sound;
   Voice voice;
@@ -94,7 +98,7 @@ abstract class Ui extends Activity {
     setContentView(frame);
     getWindow().setStatusBarColor(color(BG));
     getWindow().setNavigationBarColor(color(BG));
-    boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan").contains(theme());
+    boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan", "royal").contains(theme());
     getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     if (title != null) {
       LinearLayout head = row();
@@ -251,8 +255,9 @@ abstract class Ui extends Activity {
     }, 850);
   }
   void face(String player, int size) { face(player, size, 0); }
+  int faceOf(String player) { return player.equals(BOT) ? Face.ROBOT : store.face(player); }
   void face(String player, int size, int mood) {
-    Face f = new Face(this, store.face(player)).mood(mood);
+    Face f = new Face(this, faceOf(player)).mood(mood);
     page.addView(f, new LinearLayout.LayoutParams(-1, dp(size)));
     pop(f);
   }

@@ -4,11 +4,14 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.View;
 
 /* original hand-drawn style player characters */
 final class Face extends View {
   static final int COUNT = 12;
+  /* prizes of the journey, and the computer's own look */
+  static final int NINJA = 12, ASTRONAUT = 13, KING = 14, ROBOT = 15;
   private static final String[] BG = {"#f6c7bd", "#fbdc9d", "#bfe3d3", "#d9cdf0", "#bcdcf5", "#f4c6dd"};
   private static final String[] SKIN = {"#f2c9a0", "#d9a577", "#b98158", "#f7d9b9"};
   private static final String[] HAIR = {"#2f2220", "#5a3a28", "#1c1c24", "#a0622d"};
@@ -28,8 +31,43 @@ final class Face extends View {
   }
 
   private static void fill(Paint p, String colour) { p.setStyle(Paint.Style.FILL); p.setColor(Color.parseColor(colour)); }
+  private static void eyes(Canvas c, Paint p, float x, float y, float r, boolean blink, String colour) {
+    fill(p, colour);
+    for (int k = -1; k <= 1; k += 2)
+      if (blink) c.drawRect(x + k * r * .2f - r * .08f, y - r * .02f, x + k * r * .2f + r * .08f, y + r * .02f, p);
+      else c.drawCircle(x + k * r * .2f, y, r * .08f, p);
+  }
+  private static void special(Canvas c, Paint p, float x, float y, float r, int i, int mood, boolean blink) {
+    fill(p, i == NINJA ? "#ffd1d1" : i == ASTRONAUT ? "#2b2d5c" : i == KING ? "#ffe9a8" : "#cfe6f2");
+    c.drawCircle(x, y, r, p);
+    if (i == ROBOT) {
+      fill(p, "#7d8ca3"); c.drawRect(x - r * .04f, y - r * .72f, x + r * .04f, y - r * .4f, p);
+      fill(p, "#f0565b"); c.drawCircle(x, y - r * .74f, r * .09f, p);
+      fill(p, "#9fb0c7"); c.drawRoundRect(x - r * .56f, y - r * .42f, x + r * .56f, y + r * .56f, r * .2f, r * .2f, p);
+      fill(p, "#1f2a3d"); c.drawRoundRect(x - r * .42f, y - r * .24f, x + r * .42f, y + r * .18f, r * .14f, r * .14f, p);
+      eyes(c, p, x, y - r * .03f, r, blink, "#63f5d0");
+      fill(p, "#1f2a3d"); c.drawRect(x - r * .24f, y + r * .32f, x + r * .24f, y + r * .42f, p);
+      return;
+    }
+    if (i == ASTRONAUT) { fill(p, "#ffffff"); c.drawCircle(x, y + r * .06f, r * .74f, p); fill(p, "#5aa9e6"); c.drawCircle(x, y + r * .06f, r * .6f, p); }
+    if (i == NINJA) { fill(p, "#23202e"); c.drawCircle(x, y + r * .06f, r * .66f, p); }
+    fill(p, "#e9bd93");
+    if (i == NINJA) c.drawRoundRect(x - r * .46f, y - r * .18f, x + r * .46f, y + r * .2f, r * .16f, r * .16f, p);
+    else c.drawCircle(x, y + r * .1f, r * .5f, p);
+    if (i == KING) { fill(p, "#4a3120"); c.drawArc(x - r * .5f, y + r * .02f, x + r * .5f, y + r * .66f, 0, 180, true, p); }
+    eyes(c, p, x, y + r * .02f, r, blink, "#2b1d1d");
+    if (i == KING) {
+      Path k = new Path();
+      k.moveTo(x - r * .5f, y - r * .32f); k.lineTo(x - r * .55f, y - r * .82f); k.lineTo(x - r * .24f, y - r * .56f); k.lineTo(x, y - r * .92f);
+      k.lineTo(x + r * .24f, y - r * .56f); k.lineTo(x + r * .55f, y - r * .82f); k.lineTo(x + r * .5f, y - r * .32f); k.close();
+      fill(p, "#e0a800"); c.drawPath(k, p);
+    }
+    if (i == NINJA) { fill(p, "#f0565b"); c.drawRect(x - r * .62f, y - r * .42f, x + r * .62f, y - r * .24f, p); }
+    else { fill(p, "#7a2f35"); c.drawArc(x - r * .16f, y + r * .18f, x + r * .16f, y + r * .42f, 20, 140, false, p); }
+  }
   static void draw(Canvas c, Paint p, float x, float y, float r, int i) { draw(c, p, x, y, r, i, 0, false); }
   static void draw(Canvas c, Paint p, float x, float y, float r, int i, int mood, boolean blink) {
+    if (i >= COUNT) { special(c, p, x, y, r, i, mood, blink); return; }
     int kind = i % COUNT;
     String hair = HAIR[i % 4];
     fill(p, BG[i % 6]);

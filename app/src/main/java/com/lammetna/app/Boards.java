@@ -58,7 +58,8 @@ final class Boards {
     int n = box.length;
     ui.screen("🔳 المربعات والنقاط", this::quit);
     ui.text(DOT[turn] + " دور " + ps.get(turn));
-    canvas(1f, (c, p, w, h) -> {
+    final boolean computer = ps.get(turn).equals(Ui.BOT);
+    View view = canvas(1f, (c, p, w, h) -> {
       float m = w * .05f, g = (w - 2 * m) / n;
       p.setStyle(Paint.Style.FILL);
       for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (box[r][k] >= 0) {
@@ -74,11 +75,23 @@ final class Boards {
       p.setColor(ui.color(Ui.TEXT));
       for (int r = 0; r <= n; r++) for (int k = 0; k <= n; k++) c.drawCircle(m + k * g, m + r * g, w * .015f, p);
     }, (fx, fy) -> {
+      if (computer) return;
       float gx = (fx - .05f) / .9f * n, gy = (fy - .05f) / .9f * n;
       /* nearest line: horizontal if the tap is closer to a row than to a column */
       boolean horizontal = Math.abs(gy - Math.round(gy)) < Math.abs(gx - Math.round(gx));
       int r = horizontal ? Math.round(gy) : (int) Math.floor(gy), k = horizontal ? (int) Math.floor(gx) : Math.round(gx);
       boolean[][] set = horizontal ? hl : vl;
+      dotsPlay(ps, hl, vl, box, sc, turn, set, r, k);
+    });
+    ui.card(score(ps, sc));
+    if (computer) later(view, () -> {
+      int[] m = AI.dots(hl, vl, ui.level);
+      dotsPlay(ps, hl, vl, box, sc, turn, m[0] == 0 ? hl : vl, m[1], m[2]);
+    });
+  }
+  private void later(View view, Runnable r) { view.postDelayed(() -> { if (view.isAttachedToWindow()) r.run(); }, 650); }
+  private void dotsPlay(List<String> ps, boolean[][] hl, boolean[][] vl, int[][] box, int[] sc, int turn, boolean[][] set, int r, int k) {
+      int n = box.length;
       if (r < 0 || k < 0 || r >= set.length || k >= set[0].length || set[r][k]) return;
       set[r][k] = true;
       int made = Logic.claim(hl, vl, box, turn), next = turn;
@@ -94,8 +107,6 @@ final class Boards {
         return;
       }
       dotsDraw(ps, hl, vl, box, sc, next);
-    });
-    ui.card(score(ps, sc));
   }
   private void line(Canvas c, Paint p, boolean on, float x1, float y1, float x2, float y2, float w) {
     p.setColor(on ? ui.color(Ui.ACCENT) : ui.color(Ui.MUTED));
@@ -116,15 +127,20 @@ final class Boards {
     int rows = g.length, cols = g[0].length;
     ui.screen("🔴 أربعة على خط", this::quit);
     ui.text(DOT[turn] + " دور " + ps.get(turn));
-    canvas((float) rows / cols, (c, p, w, h) -> {
+    final boolean computer = ps.get(turn).equals(Ui.BOT);
+    View view = canvas((float) rows / cols, (c, p, w, h) -> {
       float s = w / cols;
       p.setStyle(Paint.Style.FILL);
       for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++) {
         p.setColor(g[r][k] < 0 ? ui.color(Ui.CARD) : col(g[r][k]));
         c.drawCircle((k + .5f) * s, (r + .5f) * s, s * .43f, p);
       }
-    }, (fx, fy) -> {
-      int k = Math.min(cols - 1, Math.max(0, (int) (fx * cols))), r = rows - 1;
+    }, (fx, fy) -> { if (!computer) fourPlay(ps, g, turn, Math.min(cols - 1, Math.max(0, (int) (fx * cols)))); });
+    ui.muted(computer ? "🤖 الكمبيوتر يفكر..." : "اضغط على العمود");
+    if (computer) later(view, () -> fourPlay(ps, g, turn, AI.four(g, turn, ui.level)));
+  }
+  private void fourPlay(List<String> ps, int[][] g, int turn, int k) {
+      int rows = g.length, cols = g[0].length, r = rows - 1;
       while (r >= 0 && g[r][k] >= 0) r--;
       if (r < 0) return;
       g[r][k] = turn;
@@ -132,7 +148,5 @@ final class Boards {
       if (Logic.four(g, r, k)) { ui.sound.win(); ui.finish("فاز " + ps.get(turn) + " 🏆", "", Collections.singletonList(ps.get(turn)), () -> four(ps)); return; }
       for (int x = 0; x < cols; x++) if (g[0][x] < 0) { fourDraw(ps, g, (turn + 1) % ps.size()); return; }
       end("تعادل 🤝", "", () -> four(ps));
-    });
-    ui.muted("اضغط على العمود");
   }
 }

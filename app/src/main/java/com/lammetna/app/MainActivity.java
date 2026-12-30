@@ -29,6 +29,7 @@ public class MainActivity extends Ui {
   }
   private final List<Game> games = new ArrayList<>();
   private Extras extras;
+  private Solo solo;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -67,16 +68,23 @@ public class MainActivity extends Ui {
         "• فريقين.\n• واحد يضم المحبس بإيد لاعب من فريقه.\n• الفريق الثاني: «طَك» يفتح إيد فارغة، و«جيب» يعني المحبس هنا.\n• جيب صح = نقطة إلكم وتضمون. جيب غلط أو طَك على المحبس = نقطة للضامين.\n• أول فريق يوصل 5 يفوز.", extras::mhaibes));
     games.add(new Game("ludo", "لودو", "🎲", 2, 4, "طاولة", "وصّل حجارك الأربعة قبل غيرك.",
         "• تحتاج 6 حتى تطلع حجرة.\n• الـ6 تنطيك رمية ثانية، وثلاث مرات ورا بعض يروح دورك.\n• إذا وگفت على حجرة خصم ترجعها للبيت، إلا بالمربعات الآمنة.\n• لازم رقم مضبوط حتى توصل.", ludo::start));
+    solo = new Solo(this, snake, ludo, bd);
     splash();
   }
 
-  @Override void finish(String title, String body, List<String> winners, Runnable again) {
-    store.addWins(winners);
-    if (scene.equals("snake") || scene.equals("ludo")) store.addStat("luck", winners);
+  @Override void finish(String title, String text, List<String> winners, Runnable again) {
+    String body = text;
+    List<String> humans = new ArrayList<>(winners);
+    humans.remove(BOT);
+    store.addWins(humans);
+    if (scene.equals("snake") || scene.equals("ludo")) store.addStat("luck", humans);
+    String prize = solo.won(humans);
+    if (!prize.isEmpty()) body = body.isEmpty() ? prize : body + "\n" + prize;
+    final String shared = body;
     screen("النتيجة", this::home);
     if (!winners.isEmpty() && winners.size() <= 3) {
       int[] looks = new int[winners.size()];
-      for (int i = 0; i < looks.length; i++) looks[i] = store.face(winners.get(i));
+      for (int i = 0; i < looks.length; i++) looks[i] = faceOf(winners.get(i));
       page.addView(new Podium(this, winners, looks), new LinearLayout.LayoutParams(-1, -2));
     }
     pop(big(title));
@@ -89,7 +97,7 @@ public class MainActivity extends Ui {
     sound.win();
     buzz(300);
     wide("جولة ثانية", true, again);
-    wide("📤 شارك صورة النتيجة", false, () -> Share.result(this, title, body, winners));
+    wide("📤 شارك صورة النتيجة", false, () -> Share.result(this, title, shared, winners));
     wide("🎡 عجلة العقوبات للخسران", false, () -> extras.wheel(this::home));
     wide("🏆 بطل اللمة", false, extras::leaderboard);
     wide("الرئيسية", false, this::home);
@@ -121,7 +129,10 @@ public class MainActivity extends Ui {
       dots.addView(d);
     }
     page.addView(dots);
-    Button go = wide("يلا نبلش", false, () -> { if (store.players.size() >= 2) home(); else players(null); });
+    Button go = wide("يلا نبلش", false, () -> { if (!store.players.isEmpty()) home(); else players(null); });
+    Button alone = wide("🧍 العب وحدك", false, () -> solo.menu());
+    alone.setBackground(shape(Color.parseColor("#d9eee6")));
+    alone.setTextColor(ink);
     go.setBackground(shape(Color.parseColor("#a8506b")));
     go.setTextColor(Color.WHITE);
   }
@@ -132,6 +143,8 @@ public class MainActivity extends Ui {
     screen("جمعتنا", null);
     String[][] sections = {{"تحديات", "⚡ تحديات وسوالف", "#f6e2c8"}, {"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
     boolean light = theme().equals("pastel");
+    solo.leave();
+    wide("🧍 العب وحدك · ضد الكمبيوتر وتحديات", true, solo::menu);
     for (String[] section : sections) {
       TextView h = text(section[1]);
       h.setGravity(Gravity.START);
@@ -152,7 +165,7 @@ public class MainActivity extends Ui {
   }
 
   private void players(Runnable next) {
-    screen("👥 اللاعبين", store.players.size() >= 2 ? this::home : this::splash);
+    screen("👥 اللاعبين", !store.players.isEmpty() ? this::home : this::splash);
     EditText name = input("اكتب اسم اللاعب", 1);
     name.setImeOptions(EditorInfo.IME_ACTION_DONE);
     Button add = wide("➕ ضيف لاعب", true, () -> { });
@@ -161,7 +174,7 @@ public class MainActivity extends Ui {
     list.setOrientation(LinearLayout.VERTICAL);
     page.addView(list, new LinearLayout.LayoutParams(-1, -2));
     wide("تم", true, () -> {
-      if (store.players.size() < 2) toast("تحتاجون لاعبين على الأقل.");
+      if (store.players.isEmpty()) toast("اكتب اسم واحد على الأقل.");
       else if (next != null) next.run();
       else home();
     });
@@ -240,7 +253,7 @@ public class MainActivity extends Ui {
     int on = 0;
     wide("🌗 تلقائي: فاتح بالنهار وغامق بالليل", store.theme().equals("auto"), () -> { store.theme("auto"); settings(); });
     if (store.theme().equals("auto")) on = -1;
-    for (int i = 0; i < THEMES.length; i++) { l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
+    for (int i = 0; i < THEMES.length; i++) { if (THEMES[i][0].equals("royal") && store.journey() < 9) continue; l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
     grid(l, 2, Collections.singletonList(on), i -> { store.theme(THEMES[i][0]); settings(); });
     text("الصوت");
     String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}, {"voice", "🎙️ صوت المذيع"}, {"ambient", "🏮 أصوات الأجواء"}};
