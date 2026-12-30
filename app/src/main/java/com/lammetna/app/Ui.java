@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -39,6 +40,9 @@ abstract class Ui extends Activity {
 
   Store store;
   Sound sound;
+  Voice voice;
+  String scene = "home";
+  private FrameLayout frame;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private Runnable clock, back;
   private boolean paused;
@@ -51,11 +55,12 @@ abstract class Ui extends Activity {
     super.onCreate(b);
     store = new Store(this);
     sound = new Sound(store);
+    voice = new Voice(this);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   }
   @Override protected void onResume() { super.onResume(); sound.music(true); }
-  @Override protected void onPause() { super.onPause(); sound.music(false); }
+  @Override protected void onPause() { super.onPause(); voice.stop(); sound.music(false); }
   @Override public void onBackPressed() { if (back != null) back.run(); else super.onBackPressed(); }
 
   int color(int i) {
@@ -68,13 +73,15 @@ abstract class Ui extends Activity {
     stopClock();
     back = onBack;
     scroll = new ScrollView(this);
-    scroll.setBackgroundColor(color(BG));
     scroll.setFillViewport(true);
     page = new LinearLayout(this);
     page.setOrientation(LinearLayout.VERTICAL);
     page.setPadding(dp(14), dp(14), dp(14), dp(28));
     scroll.addView(page);
-    setContentView(scroll);
+    frame = new FrameLayout(this);
+    frame.addView(new Fx(this, scene, color(BG)), new FrameLayout.LayoutParams(-1, -1));
+    frame.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+    setContentView(frame);
     getWindow().setStatusBarColor(color(BG));
     getWindow().setNavigationBarColor(color(BG));
     boolean dark = store.theme().equals("violet") || store.theme().equals("gold") || store.theme().equals("night");
@@ -183,6 +190,41 @@ abstract class Ui extends Activity {
   void ask(String s, Runnable yes) {
     new AlertDialog.Builder(this).setMessage(s).setPositiveButton("إي", (d, w) -> yes.run()).setNegativeButton("لا", null).show();
   }
+  /* each game has its own backdrop and music */
+  void scene(String s) { scene = s; sound.scene(s); }
+  void confetti() { frame.addView(new Confetti(this), new FrameLayout.LayoutParams(-1, -1)); }
+  void announce(String key) { if (store.flag("voice")) voice.play(key); }
+  /* a playing card that flips over to show a secret */
+  void flipCard(String emoji, String title, String sub, String colour) {
+    LinearLayout card = new LinearLayout(this);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setGravity(Gravity.CENTER);
+    card.setPadding(dp(18), dp(28), dp(18), dp(28));
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(Color.parseColor(colour));
+    g.setCornerRadius(dp(26));
+    g.setStroke(dp(6), Color.parseColor("#fffdf8"));
+    card.setBackground(g);
+    for (String[] part : new String[][]{{emoji, "76"}, {title, "30"}, {sub, "17"}}) {
+      if (part[0].isEmpty()) continue;
+      TextView t = label(part[0], Integer.parseInt(part[1]), Color.WHITE);
+      t.setGravity(Gravity.CENTER);
+      if (part[1].equals("30")) t.setTypeface(Typeface.DEFAULT_BOLD);
+      card.addView(t, new LinearLayout.LayoutParams(-1, -2));
+    }
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = dp(16);
+    page.addView(card, p);
+    card.setCameraDistance(dp(8000));
+    card.setRotationY(90);
+    card.animate().rotationY(0).setDuration(450).start();
+  }
+  void face(String player, int size) {
+    Face f = new Face(this, store.face(player));
+    page.addView(f, new LinearLayout.LayoutParams(-1, dp(size)));
+    pop(f);
+  }
+
   void buzz(int ms) {
     if (!store.flag("buzz")) return;
     try {
@@ -212,8 +254,8 @@ abstract class Ui extends Activity {
           left[0]--;
           view.setText(time(left[0]));
           if (left[0] <= 10) view.setTextColor(Color.parseColor("#e0533d"));
-          if (left[0] > 0 && left[0] <= 5) sound.tick();
-          if (left[0] <= 0) { clock = null; sound.end(); if (done != null) done.run(); return; }
+          if (left[0] > 0 && left[0] <= 10) { sound.tick(); if (left[0] <= 5) handler.postDelayed(sound::tick, 500); }
+          if (left[0] <= 0) { clock = null; sound.end(); announce("time"); if (done != null) done.run(); return; }
         }
         handler.postDelayed(this, 1000);
       }

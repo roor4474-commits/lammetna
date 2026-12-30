@@ -17,7 +17,8 @@ final class Games {
     ui.screen(null, this::quit);
     ui.big("📱");
     ui.text("سلّم الموبايل لـ");
-    ui.big(ui.store.avatar(name) + "\n" + name);
+    ui.face(name, 130);
+    ui.big(name);
     ui.muted("الباقين غمّضوا 👀");
     ui.wide("آني " + name + "، اعرض", true, then);
     ui.wide("طلوع من اللعبة", false, this::quit);
@@ -81,13 +82,16 @@ final class Games {
     List<String> mafiaAlive() { List<String> l = new ArrayList<>(); for (String p : alive) if (role.get(p).equals(MAF)) l.add(p); return l; }
     void deal() {
       reveal(ps, 0, p -> {
-        ui.big(role.get(p));
-        if (role.get(p).equals(MAF) && m > 1) { List<String> mates = mafiaAlive(); mates.remove(p); ui.text("جماعتك: " + join(mates)); }
+        String r = role.get(p), mates = "";
+        if (r.equals(MAF) && m > 1) { List<String> others = mafiaAlive(); others.remove(p); mates = "جماعتك: " + join(others); }
+        String[] face = r.equals(MAF) ? new String[]{"🔪", "مافيا", "#8e2f3f"} : r.equals(DOC) ? new String[]{"💉", "دكتور", "#2f8a72"} : r.equals(DET) ? new String[]{"🔎", "محقق", "#35629c"} : new String[]{"🙂", "مواطن", "#b07a2c"};
+        ui.flipCard(face[0], face[1], mates, face[2]);
       }, this::nightStart);
     }
     void nightStart() {
       night++; votes.clear(); saved = null;
       ui.screen("🌙 الليل", Games.this::quit);
+      ui.announce("night");
       ui.big("🌙");
       ui.text("الليلة " + night + ". الموبايل يدور على الأحياء بالترتيب.");
       ui.wide("ابدأ", true, () -> act(0));
@@ -115,6 +119,7 @@ final class Games {
           String t = targets.get(k);
           if (r.equals(MAF)) votes.add(t);
           if (r.equals(DOC)) saved = t;
+          if (r.equals(DET) && role.get(t).equals(MAF)) ui.store.addStat("detective", Collections.singletonList(p));
           ui.screen(null, Games.this::quit);
           ui.big(r.equals(DET) ? (role.get(t).equals(MAF) ? t + " من المافيا 🔪" : t + " مو مافيا ✅") : "تسجّل اختيارك");
           ui.wide("تم، اخفي", true, () -> act(i + 1));
@@ -130,8 +135,10 @@ final class Games {
       String victim = Logic.any(best);
       lastSave = saved;
       boolean dead = !victim.equals(saved);
-      if (dead) { alive.remove(victim); ui.sound.bad(); } else ui.sound.win();
+      if (dead) { if (alive.size() == ps.size()) ui.store.addStat("firstdead", Collections.singletonList(victim)); alive.remove(victim); ui.sound.bad(); }
+      else { ui.sound.win(); for (String p : ps) if (role.get(p).equals(DOC)) ui.store.addStat("doctor", Collections.singletonList(p)); }
       ui.screen("☀️ طلع الصبح", Games.this::quit);
+      ui.announce(dead ? "killed" : "saved");
       ui.big(dead ? "انقتل " + victim : "محد مات الليلة 🎉");
       ui.wide("كمّلوا", true, () -> next(this::day));
     }
@@ -146,6 +153,7 @@ final class Games {
     }
     void day() {
       ui.screen("🗣️ النقاش والتصويت", Games.this::quit);
+      ui.announce("vote");
       TextView t = ui.big("");
       ui.wide("⏯️ إيقاف / تشغيل", false, ui::togglePause);
       ui.text("منو طردتوا بالتصويت؟");
@@ -189,8 +197,8 @@ final class Games {
     for (int i = 0; i < ps.size(); i++) job.put(ps.get(i), jobs.get(i));
     String first = Logic.any(ps);
     reveal(ps, 0, p -> {
-      if (spies.contains(p)) { ui.big("🥷\nإنت الجاسوس"); ui.text("حاول تعرف المكان."); }
-      else { ui.muted("المكان"); ui.big(place.text); ui.text("دورك: " + job.get(p)); }
+      if (spies.contains(p)) ui.flipCard("🥷", "إنت الجاسوس", "حاول تعرف المكان", "#3d3a55");
+      else ui.flipCard("📍", place.text, "دورك: " + job.get(p), "#2f8a72");
     }, () -> {
       ui.screen("🥷 الأسئلة", this::quit);
       TextView t = ui.big("");
@@ -225,7 +233,7 @@ final class Games {
     });
   }
   private void spyEnd(List<String> ps, List<String> spies, String place, boolean spyWon, String why) {
-    if (spyWon) ui.sound.bad(); else ui.sound.win();
+    if (spyWon) { ui.sound.bad(); ui.store.addStat("liar", spies); } else ui.sound.win();
     List<String> winners = new ArrayList<>(spyWon ? spies : ps);
     if (!spyWon) winners.removeAll(spies);
     ui.finish(spyWon ? "فاز الجاسوس 🥷" : "انمسك الجاسوس 🎉", why + "\nالمكان: " + place + "\nالجاسوس: " + join(spies), winners, () -> spy(ps));
@@ -249,8 +257,8 @@ final class Games {
     String out = Logic.any(ps);
     List<String> order = Logic.shuffled(ps);
     reveal(ps, 0, p -> {
-      if (p.equals(out)) { ui.big("🤷\nإنت برة السالفة"); ui.text("التصنيف: " + cat.name); }
-      else { ui.muted(cat.name); ui.big(word.text); }
+      if (p.equals(out)) ui.flipCard("🤷", "إنت برة السالفة", "التصنيف: " + cat.name, "#c0573e");
+      else ui.flipCard(cat.icon, word.text, cat.name, "#35629c");
     }, () -> outAsk(ps, order, 0, () -> outVote(ps, 0, new HashMap<>(), out, word, pool, sc)));
   }
   private void outAsk(List<String> ps, List<String> order, int q, Runnable vote) {
@@ -299,7 +307,7 @@ final class Games {
         if (!caught) add(sc, out, 2);
         for (String p : ps) if (out.equals(votes.get(p))) add(sc, p, 1);
         List<String> winners = new ArrayList<>();
-        if (!caught) winners.add(out);
+        if (!caught) { winners.add(out); ui.store.addStat("liar", winners); }
         else for (String p : ps) if (out.equals(votes.get(p))) winners.add(p);
         ui.store.addWins(winners);
         ui.sound.win();

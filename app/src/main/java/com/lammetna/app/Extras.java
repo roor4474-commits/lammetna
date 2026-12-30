@@ -38,6 +38,7 @@ final class Extras {
     ui.card("الفريق الأول (" + sc[0] + "): " + String.join("، ", t.get(0)) + "\nالفريق الثاني (" + sc[1] + "): " + String.join("، ", t.get(1)));
   }
   private void hide(List<String> ps, List<List<String>> t, int[] sc, int side) {
+    ui.announce("ring");
     String keeper = Logic.any(t.get(side));
     ui.screen("💍 محيبس", this::quit);
     ui.big("الفريق " + (side == 0 ? "الأول" : "الثاني") + " يضم");
@@ -96,7 +97,8 @@ final class Extras {
   private void truthTurn(List<String> ps, boolean youth, int n) {
     String p = ps.get(n % ps.size());
     ui.screen("🔥 صراحة لو تحدي", this::quit);
-    ui.big(ui.store.avatar(p) + "\n" + p);
+    ui.face(p, 130);
+    ui.big(p);
     ui.wide("💬 صراحة", true, () -> truthCard(ps, youth, n, draw("tr", youth ? Bank.TRUTH_YOUTH : Bank.TRUTH_FAMILY)));
     ui.wide("⚡ تحدي", false, () -> truthCard(ps, youth, n, draw("dr", youth ? Bank.DARE_YOUTH : Bank.DARE_FAMILY)));
   }
@@ -206,8 +208,22 @@ final class Extras {
     String[] medal = {"🥇", "🥈", "🥉"};
     for (int i = 0; i < names.size(); i++) {
       String n = names.get(i);
-      ui.card((i < 3 ? medal[i] : (i + 1) + ".") + "  " + ui.store.avatar(n) + " " + n + "   —   " + sc.get(n) + " فوز");
+      ui.card((i < 3 ? medal[i] : (i + 1) + ".") + "  " + n + "   —   " + sc.get(n) + " فوز");
     }
+    String[][] titles = {{"wins", "👑 بطل اللمة"}, {"liar", "🤥 أكبر چذاب"}, {"doctor", "💉 دكتور الحارة"}, {"detective", "🔎 المحقق"}, {"firstdead", "⚰️ أول واحد يموت"}, {"luck", "🍀 أبو الحظ"}};
+    StringBuilder all = new StringBuilder();
+    List<String> champions = new ArrayList<>();
+    for (String[] t : titles) {
+      Map<String, Integer> m = t[0].equals("wins") ? sc : ui.store.stat(t[0]);
+      if (m.isEmpty()) continue;
+      String best = Collections.max(m.entrySet(), Map.Entry.comparingByValue()).getKey();
+      if (t[0].equals("wins")) champions.add(best);
+      all.append(t[1]).append(": ").append(best).append('\n');
+    }
+    ui.text("ألقاب السهرة");
+    ui.card(all.toString().trim());
+    ui.confetti();
+    ui.wide("📤 شارك ألقاب السهرة", true, () -> Share.result(ui, "ألقاب السهرة", all.toString(), champions));
     ui.wide("تصفير للسهرة الجاية", false, () -> ui.ask("تصفّر النقاط؟", () -> { ui.store.clearWins(); leaderboard(); }));
   }
 }

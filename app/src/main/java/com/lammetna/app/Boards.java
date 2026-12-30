@@ -42,61 +42,6 @@ final class Boards {
     return v;
   }
 
-  /* ---------- snakes and ladders ---------- */
-  void snake(List<String> ps) { snakeDraw(ps, new int[ps.size()], 0, ""); }
-  private static float[] cell(int n, float s) {
-    int k = n - 1, r = k / 10, c = r % 2 == 1 ? 9 - k % 10 : k % 10;
-    return new float[]{(c + .5f) * s, (9 - r + .5f) * s};
-  }
-  private void snakeDraw(List<String> ps, int[] pos, int turn, String msg) {
-    ui.screen("🐍 السلم والحية", this::quit);
-    ui.text("الدور: " + ps.get(turn));
-    ui.muted(msg);
-    canvas(1f, (c, p, w, h) -> {
-      float s = w / 10;
-      for (int n = 1; n <= 100; n++) {
-        float[] q = cell(n, s);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(n % 2 == 1 ? ui.color(Ui.CARD) : ui.color(Ui.BG));
-        c.drawRect(q[0] - s / 2, q[1] - s / 2, q[0] + s / 2, q[1] + s / 2, p);
-        p.setColor(ui.color(Ui.MUTED));
-        p.setTextSize(s * .26f);
-        c.drawText(String.valueOf(n), q[0] - s * .42f, q[1] - s * .18f, p);
-      }
-      for (int[] j : Logic.JUMPS) {
-        float[] a = cell(j[0], s), b = cell(j[1], s);
-        p.setColor(Color.parseColor(j[1] > j[0] ? "#b7791f" : "#2f9e62"));
-        p.setAlpha(170);
-        p.setStrokeWidth(s * (j[1] > j[0] ? .22f : .18f));
-        p.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(a[0], a[1], b[0], b[1], p);
-        if (j[1] < j[0]) c.drawCircle(a[0], a[1], s * .2f, p);
-        p.setAlpha(255);
-      }
-      for (int i = 0; i < pos.length; i++) {
-        if (pos[i] == 0) continue;
-        float[] q = cell(pos[i], s);
-        p.setColor(col(i));
-        c.drawCircle(q[0] - s * .3f + (i % 4) * s * .2f, q[1] - s * .1f + (i / 4) * s * .22f, s * .17f, p);
-      }
-    }, null);
-    ui.wide("🎲 ارمي الزار", true, () -> {
-      int die = 1 + Logic.R.nextInt(6), next = turn, to = pos[turn] + die;
-      String name = ps.get(turn), m;
-      if (to > 100) { m = name + " طلعله " + die + " ويحتاج رقم أصغر."; to = pos[turn]; }
-      else {
-        m = name + " طلعله " + die + ".";
-        int j = Logic.jump(to);
-        if (j != to) { m += j > to ? " صعد بالسلّم 🪜" : " لدغته الحية 🐍"; if (j > to) ui.sound.win(); else ui.sound.bad(); to = j; }
-      }
-      pos[turn] = to;
-      if (to == 100) { ui.sound.win(); ui.finish("فاز " + name + " 🏆", "", Collections.singletonList(name), () -> snake(ps)); return; }
-      if (die != 6) next = (turn + 1) % ps.size(); else m += " وعنده رمية ثانية.";
-      snakeDraw(ps, pos, next, m);
-    });
-    for (int i = 0; i < ps.size(); i++) ui.muted("● " + ps.get(i) + ": " + (pos[i] == 0 ? "برة" : String.valueOf(pos[i]))).setTextColor(col(i));
-  }
-
   /* ---------- dots and boxes ---------- */
   void dots(List<String> ps) {
     int n = ps.size() == 2 ? 4 : ps.size() <= 4 ? 5 : 6;

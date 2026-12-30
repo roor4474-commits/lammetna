@@ -1,6 +1,8 @@
 package com.lammetna.app;
 
+import android.Manifest;
 import android.app.AlertDialog;
+import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -32,6 +34,7 @@ public class MainActivity extends Ui {
     super.onCreate(b);
     Games g = new Games(this);
     Boards bd = new Boards(this);
+    Snake snake = new Snake(this);
     Ludo ludo = new Ludo(this);
     Thirty thirty = new Thirty(this);
     extras = new Extras(this);
@@ -46,7 +49,7 @@ public class MainActivity extends Ui {
     games.add(new Game("echo", "شفرة الصدى", "📡", 3, 12, "كلمات", "تلميح من كلمة وحدة يربط كلمتين.",
         "• المشفّر يشوف كلمتين سريتين ويكتب تلميح من كلمة وحدة.\n• المخمّن يختار كلمتين من 10.\n• لاعب ثاني يكدر يعترض بزوج مختلف (قيمته 2)، وثالث يصعّد (قيمته 3).\n• المخمّن: كل كلمة صح نقطة إله ونقطة للمشفّر.\n• المعترض: الثنتين صح ياخذ قيمته، غير هيچ ينقص نقطة.\n• التلميح المخالف تنلغي جولته وينقص المشفّر نقطة.\n• أول واحد يوصل 10 يفوز.", g::echo));
     games.add(new Game("snake", "السلم والحية", "🐍", 2, 12, "طاولة", "ارمِ الزار واصعد لـ 100.",
-        "• السلّم يصعّدك والحية تنزّلك.\n• الـ6 تنطيك رمية ثانية.\n• لازم توصل 100 بالضبط.", bd::snake));
+        "• السلّم يصعّدك والحية تنزّلك.\n• الـ6 تنطيك رمية ثانية.\n• لازم توصل 100 بالضبط.", snake::start));
     games.add(new Game("dots", "المربعات والنقاط", "🔳", 2, 6, "طاولة", "سد المربعات قبل غيرك.",
         "• بدورك ارسم خط بين نقطتين.\n• اللي يسد مربع ياخذه ويلعب مرة ثانية.\n• الأكثر مربعات يفوز.", bd::dots));
     games.add(new Game("four", "أربعة على خط", "🔴", 2, 5, "طاولة", "صف أربع أقراص ورا بعض.",
@@ -66,18 +69,24 @@ public class MainActivity extends Ui {
 
   @Override void finish(String title, String body, List<String> winners, Runnable again) {
     store.addWins(winners);
+    if (scene.equals("snake") || scene.equals("ludo")) store.addStat("luck", winners);
     screen("النتيجة", this::home);
+    if (winners.size() <= 3) for (String w : winners) face(w, 110);
     pop(big(title));
+    confetti();
+    announce("win");
     if (!body.isEmpty()) card(body);
     sound.win();
     buzz(300);
     wide("جولة ثانية", true, again);
+    wide("📤 شارك صورة النتيجة", false, () -> Share.result(this, title, body, winners));
     wide("🎡 عجلة العقوبات للخسران", false, () -> extras.wheel(this::home));
     wide("🏆 بطل اللمة", false, extras::leaderboard);
     wide("الرئيسية", false, this::home);
   }
 
   private void splash() {
+    scene("home");
     screen(null, null);
     int cream = Color.parseColor("#fbf3e6"), ink = Color.parseColor("#4a3142");
     View root = (View) page.getParent();
@@ -108,6 +117,7 @@ public class MainActivity extends Ui {
   }
 
   void home() {
+    scene("home");
     screen("جمعتنا", null);
     String[][] sections = {{"تحديات", "⚡ تحديات وسوالف", "#f6e2c8"}, {"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
     boolean light = store.theme().equals("pastel");
@@ -152,7 +162,8 @@ public class MainActivity extends Ui {
         for (int i = 0; i < store.players.size(); i++) {
           final String p = store.players.get(i);
           LinearLayout r = row();
-          Button face = button(store.avatar(p), false, () -> { store.nextAvatar(p); run(); });
+          Face face = new Face(MainActivity.this, store.face(p));
+          face.setOnClickListener(v -> { sound.click(); store.nextFace(p); run(); });
           r.addView(face, new LinearLayout.LayoutParams(dp(56), dp(50)));
           TextView t = label(p, 18, color(TEXT));
           t.setBackground(shape(color(CARD)));
@@ -203,7 +214,7 @@ public class MainActivity extends Ui {
     });
     wide("➕ تعديل الأسماء", false, () -> players(() -> intro(g, null)));
     boolean ok = sel.size() >= g.min && sel.size() <= g.max;
-    if (ok) wide("يلا", true, () -> g.start.accept(new ArrayList<>(sel)));
+    if (ok) wide("يلا", true, () -> { scene(g.id); g.start.accept(new ArrayList<>(sel)); });
     else muted("مختارين " + sel.size() + "، والمطلوب " + g.min + " إلى " + g.max);
   }
   private void rules() {
@@ -219,10 +230,25 @@ public class MainActivity extends Ui {
     for (int i = 0; i < THEMES.length; i++) { l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
     grid(l, 2, Collections.singletonList(on), i -> { store.theme(THEMES[i][0]); settings(); });
     text("الصوت");
-    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}};
+    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}, {"voice", "🎙️ صوت المذيع"}};
     for (String[] f : flags) wide(f[1] + ": " + (store.flag(f[0]) ? "شغّال" : "طافي"), store.flag(f[0]), () -> { store.toggle(f[0]); sound.music(true); settings(); });
+    wide("🎙️ سجّل صوت المذيع", true, this::voices);
     text("البيانات");
     wide("تصفير سجل الكلمات المستعملة (" + store.usedCount() + ")", false, () -> ask("تصفّر السجل؟", () -> { store.clearUsed(); settings(); }));
+  }
+  private void voices() {
+    screen("🎙️ صوت المذيع", () -> { voice.stop(); settings(); });
+    card("سجّلوا الجمل بأصواتكم العراقية، وتشتغل وقتها باللعبة. التسجيل يبقى على الموبايل بس.\nاضغط «سجّل»، احچي، وبعدين «وگف».");
+    for (String[] line : Voice.LINES) {
+      final String key = line[0];
+      card("«" + line[1] + "»" + (voice.has(key) ? "  ✅" : ""));
+      wide("⏺️ سجّل", false, () -> {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1); return; }
+        if (!voice.record(key)) { toast("ما گدرت أسجل."); return; }
+        new AlertDialog.Builder(this).setMessage("🔴 احچي هسه:\n" + line[1]).setCancelable(false).setPositiveButton("وگف", (d, w) -> { voice.stop(); voices(); }).show();
+      });
+      if (voice.has(key)) grid(Arrays.asList("▶️ اسمع", "🗑️ امسح"), 2, null, i -> { if (i == 0) voice.play(key); else { voice.delete(key); voices(); } });
+    }
   }
   private void words() {
     screen("🗂️ الكلمات", this::home);

@@ -28,7 +28,7 @@ final class Logic {
   /* null while the mafia game goes on */
   static String mafiaWinner(int mafia, int alive) { return mafia == 0 ? "المواطنين" : mafia >= alive - mafia ? "المافيا" : null; }
 
-  static final int[][] JUMPS = {{4,25},{13,46},{27,53},{33,49},{42,63},{50,69},{62,81},{74,92},{98,79},{95,75},{87,36},{64,19},{56,40},{47,26},{39,3},{16,6}};
+  static final int[][] JUMPS = {{4,25},{13,46},{42,63},{50,69},{71,92},{27,5},{40,3},{54,34},{66,45},{89,68},{99,78}};
   static int jump(int p) { for (int[] j : JUMPS) if (j[0] == p) return j[1]; return p; }
 
   /* dots and boxes: h[r][c] and v[r][c] are drawn lines, box holds owner or -1 */

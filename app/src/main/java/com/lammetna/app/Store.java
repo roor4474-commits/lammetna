@@ -39,33 +39,34 @@ final class Store {
   int usedCount() { return used.size(); }
   void clearUsed() { used.clear(); saveUsed(); }
 
-  static final String[] FACES = {"😀","😎","🤠","🥳","😺","🦁","🐼","🦊","🐸","🦄","🐯","🐨","🐙","🦉","🌟","🌸"};
-  String avatar(String player) {
+  int face(String player) {
     int def = players.indexOf(player);
-    return FACES[p.getInt("face_" + player, def < 0 ? 0 : def % FACES.length) % FACES.length];
+    return p.getInt("face_" + player, def < 0 ? 0 : def) % Face.COUNT;
   }
-  void nextAvatar(String player) {
-    int i = 0;
-    for (int k = 0; k < FACES.length; k++) if (FACES[k].equals(avatar(player))) i = k;
-    p.edit().putInt("face_" + player, (i + 1) % FACES.length).apply();
-  }
-  /* night leaderboard */
-  Map<String, Integer> wins() {
+  void nextFace(String player) { p.edit().putInt("face_" + player, (face(player) + 1) % Face.COUNT).apply(); }
+  /* counters behind the end of night titles */
+  private static final String[] STATS = {"liar", "doctor", "firstdead", "detective", "luck"};
+  Map<String, Integer> stat(String key) { return counts("stat_" + key); }
+  void addStat(String key, List<String> names) { count("stat_" + key, names); }
+  private Map<String, Integer> counts(String k) {
     Map<String, Integer> m = new LinkedHashMap<>();
-    for (String line : p.getString("wins", "").split("\n")) {
+    for (String line : p.getString(k, "").split("\n")) {
       int i = line.lastIndexOf('\t');
       if (i > 0) m.put(line.substring(0, i), Integer.parseInt(line.substring(i + 1)));
     }
     return m;
   }
-  void addWins(List<String> names) {
-    Map<String, Integer> m = wins();
+  private void count(String k, List<String> names) {
+    Map<String, Integer> m = counts(k);
     for (String n : names) m.merge(n, 1, Integer::sum);
     StringBuilder s = new StringBuilder();
     for (Map.Entry<String, Integer> e : m.entrySet()) s.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
-    put("wins", s.toString());
+    put(k, s.toString());
   }
-  void clearWins() { put("wins", ""); }
+  /* night leaderboard */
+  Map<String, Integer> wins() { return counts("wins"); }
+  void addWins(List<String> names) { count("wins", names); }
+  void clearWins() { put("wins", ""); for (String k : STATS) put("stat_" + k, ""); }
 
   List<Cat> cats() {
     List<Cat> out = new ArrayList<>();

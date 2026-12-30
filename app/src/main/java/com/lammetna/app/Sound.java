@@ -46,11 +46,31 @@ final class Sound {
   void win() { play("alerts", 140, .3, 523, 659, 784, 1047); }
   void bad() { play("alerts", 250, .3, 220, 165); }
 
+  private String scene = "home";
+  void scene(String s) {
+    if (s.equals(scene)) return;
+    scene = s;
+    music(true);
+  }
+  /* note list and tempo in ms: mysterious, playful or driving depending on the game */
+  private int[] tune() {
+    switch (scene) {
+      case "mafia": return new int[]{900, 147,175,196,175,147,139,147,110};
+      case "spy": return new int[]{420, 220,262,247,262,330,311,330,262,220,208,220,247};
+      case "out": case "likely": return new int[]{330, 392,330,440,392,523,440,392,330,294,330,392,262};
+      case "thirty": return new int[]{300, 262,262,392,262,294,294,440,294,330,330,494,392};
+      case "act": case "truth": return new int[]{280, 330,392,494,392,349,440,523,440,392,494,587,494};
+      case "mhaibes": return new int[]{360, 294,311,370,392,440,392,370,311,294,262,294,294};
+      case "snake": case "ludo": case "dots": case "four": return new int[]{380, 523,392,440,330,349,262,349,392,523,440,392,330};
+      default: return new int[]{600, 262,330,392,440,392,330,294,330,220,262,330,392,330,294,262,196};
+    }
+  }
   void music(boolean on) {
     if (music != null) { music.release(); music = null; }
     if (!on || !store.flag("music")) return;
     try {
-      short[] pcm = render(new int[]{262,330,392,440,392,330,294,330,220,262,330,392,330,294,262,196}, 600, .07);
+      int[] t = tune();
+      short[] pcm = render(java.util.Arrays.copyOfRange(t, 1, t.length), t[0], .07);
       music = track(pcm, AudioAttributes.USAGE_MEDIA);
       music.setLoopPoints(0, pcm.length, -1);
       music.play();

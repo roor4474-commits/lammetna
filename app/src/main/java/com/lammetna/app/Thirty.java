@@ -1,6 +1,12 @@
 package com.lammetna.app;
 
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.*;
 
@@ -19,7 +25,39 @@ final class Thirty {
     ps = two;
     score = new int[2];
     mixed = false;
-    intro("🧑‍⚖️ الموبايل عند الحكم", "الحكم هو اللي يقرا السؤال ويقرر الإجابة صح لو غلط.\nالمتسابقين: " + ps.get(0) + " ضد " + ps.get(1), () -> round1(0));
+    versus();
+  }
+  private void versus() {
+    ui.screen(null, this::quit);
+    ui.announce("thirty");
+    ui.buzz(200);
+    final long begin = System.currentTimeMillis();
+    View vs = new View(ui) {
+      final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, s); }
+      @Override protected void onDraw(Canvas c) {
+        float w = getWidth(), t = Math.min(1f, (System.currentTimeMillis() - begin) / 700f), slide = (1 - t) * (1 - t) * w;
+        p.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 2; i++) {
+          float x = w * (i == 0 ? .76f : .24f) + (i == 0 ? slide : -slide);
+          Face.draw(c, p, x, w * .42f, w * .19f, ui.store.face(ps.get(i)));
+          p.setStyle(Paint.Style.FILL);
+          p.setColor(ui.color(Ui.TEXT));
+          p.setTextSize(w * .07f);
+          c.drawText(ps.get(i), x, w * .7f, p);
+        }
+        p.setColor(Color.parseColor("#e5484d"));
+        p.setTextSize(w * (.14f + .2f * (1 - t)));
+        c.drawText("VS", w / 2, w * .47f, p);
+        p.setColor(ui.color(Ui.ACCENT));
+        p.setTextSize(w * .11f);
+        c.drawText("تحدي 30", w / 2, w * .14f, p);
+        if (t < 1) postInvalidateDelayed(16);
+      }
+    };
+    ui.page.addView(vs, new LinearLayout.LayoutParams(-1, -2));
+    ui.text("الموبايل عند الحكم. هو اللي يقرا ويقرر الصح والغلط.");
+    ui.wide("يلا نبدي", true, () -> round1(0));
   }
   private void header(String title) {
     ui.screen(title, this::quit);
@@ -166,9 +204,57 @@ final class Thirty {
     header(title);
     ui.big(parts[0]);
     ui.card("الجواب (للحكم فقط): " + parts[1]);
-    ui.text("منو جاوب صح أول؟");
+    ui.wide("🔔 وضع الجرس: حطوا الموبايل بالنص", true, () -> buzzer(parts, after));
+    ui.muted("أو اختار بإيدك منو جاوب صح أول:");
     ui.grid(Arrays.asList("🔔 " + ps.get(0), "🔔 " + ps.get(1)), 2, null, i -> { point(i, 1); after.run(); });
     ui.wide("محد عرف", false, after);
+  }
+
+  /* the phone lies between the two; the first half touched wins the buzz */
+  private void buzzer(String[] parts, Runnable after) {
+    ui.screen(null, this::quit);
+    ui.big(parts[0]);
+    final boolean[] done = {false};
+    View pad = new View(ui) {
+      final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * 1.45f)); }
+      @Override protected void onDraw(Canvas c) {
+        float w = getWidth(), h = getHeight();
+        p.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 2; i++) {
+          float top = i == 1 ? 0 : h / 2 + 8, bottom = i == 1 ? h / 2 - 8 : h, y = (top + bottom) / 2;
+          p.setColor(Color.parseColor(i == 0 ? "#3fa796" : "#e8786b"));
+          c.drawRoundRect(0, top, w, bottom, 40, 40, p);
+          c.save();
+          if (i == 1) c.rotate(180, w / 2, y);
+          p.setColor(Color.WHITE);
+          p.setTextSize(w * .1f);
+          c.drawText("🔔 " + ps.get(i), w / 2, y + w * .035f, p);
+          c.restore();
+        }
+      }
+      @Override public boolean onTouchEvent(MotionEvent e) {
+        if (!done[0] && e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+          done[0] = true;
+          ui.sound.end();
+          ui.buzz(250);
+          judge(e.getY() > getHeight() / 2f ? 0 : 1, parts, after, true);
+        }
+        return true;
+      }
+    };
+    ui.page.addView(pad, new LinearLayout.LayoutParams(-1, -2));
+  }
+  private void judge(int who, String[] parts, Runnable after, boolean secondChance) {
+    header(secondChance ? "🔔 " + ps.get(who) + " دگ أول" : "الفرصة إلى " + ps.get(who));
+    ui.face(ps.get(who), 120);
+    ui.big(parts[0]);
+    ui.card("الجواب (للحكم فقط): " + parts[1]);
+    ui.wide("✅ صح", true, () -> { point(who, 1); after.run(); });
+    ui.wide(secondChance ? "❌ غلط، الفرصة للثاني" : "❌ غلط، محد ياخذها", false, () -> {
+      ui.sound.bad();
+      if (secondChance) judge(1 - who, parts, after, false); else after.run();
+    });
   }
 
   /* ---------- 5: comeback ---------- */
