@@ -59,7 +59,7 @@ public class MainActivity extends Ui {
     games.add(new Game("four", "أربعة على خط", "🔴", 2, 5, "طاولة", "صف أربع أقراص ورا بعض.",
         "• بدورك نزّل قرص بعمود.\n• أول 4 على خط أفقي أو عمودي أو مائل يفوز.", bd::four));
     games.add(new Game("thirty", "تحدي 30", "⏱️", 2, 2, "تحديات", "متسابقين وحكم. خمس جولات.",
-        "• الموبايل عند الحكم، وهو يقرر الصح والغلط.\n• ماذا تعرف (3 أسئلة): بالدور، 3 سترايكات تخسر السؤال، وباص واحد بكل سؤال.\n• المزاد (3): تزايدون، ومن يگول الخصم «اشتغل» عندك 30 ثانية.\n• الجرس (10 أسئلة سريعة).\n• المستحيل (5 أسئلة صعبة).\n• التعويض (3 ألغاز، كل واحد بنقطتين).\n• السؤال = نقطة، والتعادل يحسمه سؤال.", thirty::start));
+        "• الموبايل عند الحكم، وهو يقرر الصح والغلط.\n• اختاروا الأقسام: جغرافيا، تاريخ، كرة، دوري الأبطال، الريال وبرشلونة، أشياء منزلية، منوعات.\n• ماذا تعرف (3 أسئلة): بالدور، 3 سترايكات تخسر السؤال، وباص واحد بكل سؤال.\n• المزاد (3): تزايدون، ومن يگول الخصم «اشتغل» عندك 30 ثانية.\n• الجرس (10 أسئلة سريعة).\n• المستحيل (5 أسئلة صعبة).\n• التعويض (3 ألغاز، كل واحد بنقطتين).\n• السؤال = نقطة، والتعادل يحسمه سؤال.", thirty::start));
     games.add(new Game("truth", "صراحة لو تحدي", "🔥", 2, 12, "تحديات", "بدرجتين: للأهل وللشباب.",
         "• بالدور، اختار صراحة أو تحدي.\n• اللي يرفض يفر عجلة العقوبات.", extras::truth));
     games.add(new Game("likely", "منو بينا؟", "👀", 3, 12, "تحديات", "الكل يصوت: منو أكثر واحد...؟",
@@ -141,14 +141,17 @@ public class MainActivity extends Ui {
     scene("home");
     sound.ambient(theme().equals("gahwa") ? "tea" : null);
     screen("جمعتنا", null);
-    String[][] sections = {{"تحديات", "⚡ تحديات وسوالف", "#f6e2c8"}, {"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
+    String[][] sections = {{"تحديات", "تحديات وسوالف", "#f6e2c8"}, {"خداع", "ألعاب الخدع", "#fbdcd5"}, {"حركة", "ألعاب الحركة", "#fde8c4"}, {"كلمات", "ألعاب الكلمات", "#d3ece2"}, {"طاولة", "ألعاب الطاولة", "#e4ddf3"}};
     boolean light = theme().equals("pastel");
     solo.leave();
     wide("🧍 العب وحدك · ضد الكمبيوتر وتحديات", true, solo::menu);
     for (String[] section : sections) {
       TextView h = text(section[1]);
       h.setGravity(Gravity.START);
-      h.setTextSize(19);
+      h.setTextSize(15);
+      h.setTextColor(color(MUTED));
+      h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+      h.setPadding(dp(8), dp(16), dp(8), 0);
       List<Game> shown = new ArrayList<>();
       List<String> names = new ArrayList<>();
       for (Game g : games) if (g.kind.equals(section[0])) { shown.add(g); names.add(g.icon + "\n" + g.name + "\nمن " + g.min + " إلى " + g.max + " لاعب"); }

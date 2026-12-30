@@ -45,10 +45,13 @@ final class Snake {
     info = ui.muted("");
     board = new View(ui) {
       final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+      final Layer still = new Layer();
       @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, s); }
       @Override protected void onDraw(Canvas c) {
-        paint(c, p, getWidth() / 10f);
-        postInvalidateDelayed(moving >= 0 ? 16 : 80);
+        float s = getWidth() / 10f;
+        still.draw(c, getWidth(), layer -> paintBoard(layer, p, s));
+        paintLive(c, p, s);
+        if (moving >= 0) postInvalidateOnAnimation(); else postInvalidateDelayed(50);
       }
     };
     board.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -143,7 +146,7 @@ final class Snake {
     float wave = (float) Math.sin(t * Math.PI * 3) * s * .34f * (snakeIndex(head) % 2 == 0 ? 1 : -1);
     return new float[]{a[0] + dx * t - dy / len * wave, a[1] + dy * t + dx / len * wave};
   }
-  private void paint(Canvas c, Paint p, float s) {
+  private void paintBoard(Canvas c, Paint p, float s) {
     p.setShader(null);
     p.setStyle(Paint.Style.FILL);
     p.setColor(0xff2f2a4a);
@@ -162,6 +165,9 @@ final class Snake {
     c.drawText("🏆", cell(100, s)[0] - s * .2f, cell(100, s)[1] + s * .3f, p);
     for (int[] j : Logic.JUMPS) if (j[1] > j[0]) ladder(c, p, cell(j[0], s), cell(j[1], s), s);
     for (int[] j : Logic.JUMPS) if (j[1] < j[0]) snake(c, p, j[0], j[1], s);
+  }
+  private void paintLive(Canvas c, Paint p, float s) {
+    for (int[] j : Logic.JUMPS) if (j[1] < j[0]) snakeHead(c, p, j[0], s);
     for (int i = 0; i < pos.length; i++) if (i != turn && i != moving) token(c, p, i, s);
     if (moving != turn) token(c, p, turn, s);
     if (moving >= 0) travelling(c, p, s);
@@ -246,6 +252,10 @@ final class Snake {
       float[] q = body(head, tail, t, s);
       c.drawCircle(q[0], q[1], s * (.07f - .05f * t), p);
     }
+  }
+  private void snakeHead(Canvas c, Paint p, int head, float s) {
+    int skin = Color.parseColor(SKIN[snakeIndex(head) % SKIN.length]);
+    p.setStyle(Paint.Style.FILL);
     float[] a = cell(head, s);
     float x = a[0], y = a[1];
     long now = System.currentTimeMillis() + head * 137L;

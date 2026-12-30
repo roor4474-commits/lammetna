@@ -15,7 +15,9 @@ final class Thirty {
   private final MainActivity ui;
   private List<String> ps;
   private int[] score;
-  private boolean mixed;
+  /* chosen sections; questions take turns between them */
+  private final List<String> packs = new ArrayList<>();
+  private int asked;
 
   Thirty(MainActivity ui) { this.ui = ui; }
 
@@ -24,7 +26,6 @@ final class Thirty {
   void start(List<String> two) {
     ps = two;
     score = new int[2];
-    mixed = false;
     versus();
   }
   private void versus() {
@@ -57,7 +58,7 @@ final class Thirty {
     };
     ui.page.addView(vs, new LinearLayout.LayoutParams(-1, -2));
     ui.text("الموبايل عند الحكم. هو اللي يقرا ويقرر الصح والغلط.");
-    ui.wide("يلا نبدي", true, () -> round1(0));
+    ui.wide("اختاروا الأقسام", true, this::choose);
   }
   private void header(String title) {
     ui.screen(title, this::quit);
@@ -80,14 +81,39 @@ final class Thirty {
     return ui.store.pick(l, 1).get(0).text;
   }
 
+  private String nextPack() { return packs.get(asked++ % packs.size()); }
   /* a topic never repeats until the whole pool was used */
   private Lists.Topic topic(String kind) {
-    List<Lists.Topic> all = Lists.complete();
-    if (mixed) all.addAll(Lists.open());
+    List<Lists.Topic> all = Packs.topics(nextPack());
     List<String> titles = new ArrayList<>();
     for (Lists.Topic t : all) titles.add(t.title);
     String picked = draw(kind, titles.toArray(new String[0]));
     return all.get(titles.indexOf(picked));
+  }
+
+  /* one section, several, or everything; the choice is remembered */
+  private void choose() {
+    ui.screen("اختاروا الأقسام", this::quit);
+    int mask = ui.store.number("t30packs");
+    ui.muted("قسم واحد أو أكثر. إذا اخترتوا أكثر من قسم، الأسئلة تتوزع بيناتهن.");
+    List<String> names = new ArrayList<>();
+    List<Integer> on = new ArrayList<>();
+    for (int i = 0; i < Packs.ALL.length; i++) {
+      boolean yes = (mask & 1 << i) != 0;
+      names.add((yes ? "✓  " : "") + Packs.ALL[i][1]);
+      if (yes) on.add(i);
+    }
+    ui.grid(names, 2, on, i -> { ui.store.number("t30packs", mask ^ 1 << i); choose(); });
+    int all = (1 << Packs.ALL.length) - 1;
+    ui.wide(mask == all ? "شيل الكل" : "اختار الكل", false, () -> { ui.store.number("t30packs", mask == all ? 0 : all); choose(); });
+    if (on.isEmpty()) { ui.muted("اختاروا قسم واحد على الأقل."); return; }
+    ui.wide("يلا نبدي (" + on.size() + ")", true, () -> {
+      packs.clear();
+      for (int i : on) packs.add(Packs.ALL[i][0]);
+      Collections.shuffle(packs, Logic.R);
+      asked = 0;
+      round1(0);
+    });
   }
   private void answersHeader(Lists.Topic t) {
     ui.text("📋 الأجوبة (للحكم فقط) · " + t.items.length + (t.complete ? " جواب" : " مثال"));
@@ -97,11 +123,7 @@ final class Thirty {
   /* ---------- 1: what do you know ---------- */
   private void round1(int q) {
     if (q >= 3) { intro("الجولة 2: المزاد 💰", "كل واحد يگول شكد يگدر يعدد، ويتزايدون لحد ما واحد يگول للثاني «اشتغل».\nوقدامه 30 ثانية يعددهن.", () -> round2(0)); return; }
-    if (q == 0) {
-      intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0));
-      ui.wide("يلا، ويا أسئلة مفتوحة (أشياء منزلية، حيوانات...)", false, () -> { mixed = true; ask1(0); });
-      return;
-    }
+    if (q == 0) { intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0)); return; }
     ask1(q);
   }
   private void ask1(int q) { list(q, q % 2, topic("t1"), new int[2], new boolean[]{true, true}, new ArrayList<>()); }
@@ -200,7 +222,7 @@ final class Thirty {
     ask(hard, (hard ? "المستحيل " : "الجرس ") + (q + 1) + " من " + total, () -> quiz(hard, q + 1));
   }
   private void ask(boolean hard, String title, Runnable after) {
-    String[] parts = draw(hard ? "t4" : "t3", hard ? Bank.HARD : Bank.BELL).split("\\|");
+    String[] parts = draw(hard ? "t4" : "t3", Packs.bank(nextPack(), hard ? 1 : 0)).split("\\|");
     header(title);
     ui.big(parts[0]);
     ui.card("الجواب (للحكم فقط): " + parts[1]);
@@ -260,7 +282,7 @@ final class Thirty {
   /* ---------- 5: comeback ---------- */
   private void riddle(int q) {
     if (q >= 3) { end(); return; }
-    clues(q, draw("t5", Bank.GUESS).split("\\|"), 1);
+    clues(q, draw("t5", Packs.bank(nextPack(), 2)).split("\\|"), 1);
   }
   private void clues(int q, String[] parts, int shown) {
     header("التعويض " + (q + 1) + " من 3");

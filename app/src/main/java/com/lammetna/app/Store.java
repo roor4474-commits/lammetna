@@ -14,6 +14,8 @@ final class Store {
   final List<String> players = new ArrayList<>();
   private final Set<String> used = new HashSet<>();
   private JSONObject custom;
+  private List<Cat> catCache;
+  private List<Word> wordCache;
 
   Store(Context c) {
     p = c.getSharedPreferences("lammetna", Context.MODE_PRIVATE);
@@ -29,7 +31,10 @@ final class Store {
       if (custom.optJSONArray("words") == null) custom.put("words", new JSONArray());
     } catch (JSONException ignored) { }
   }
-  private void put(String k, String v) { p.edit().putString(k, v).apply(); }
+  private void put(String k, String v) {
+    if (k.equals("custom")) { catCache = null; wordCache = null; }
+    p.edit().putString(k, v).apply();
+  }
   String theme() { return p.getString("theme", "auto"); }
   void theme(String t) { put("theme", t); }
   boolean flag(String k) { return p.getBoolean(k, !k.equals("music")); }
@@ -79,14 +84,17 @@ final class Store {
   void clearWins() { put("wins", ""); for (String k : STATS) put("stat_" + k, ""); }
 
   List<Cat> cats() {
+    if (catCache != null) return new ArrayList<>(catCache);
     List<Cat> out = new ArrayList<>();
     for (String[] c : Data.CATS) out.add(new Cat(c[0], c[1], c[2], c[3]));
     JSONArray a = custom.optJSONArray("cats");
     for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); out.add(new Cat(o.optString("id"), o.optString("name"), "⭐", "mime,link")); }
+    catCache = new ArrayList<>(out);
     return out;
   }
   Cat cat(String id) { for (Cat c : cats()) if (c.id.equals(id)) return c; return null; }
   List<Word> words() {
+    if (wordCache != null) return new ArrayList<>(wordCache);
     Map<String, Word> out = new LinkedHashMap<>();
     for (String[] c : Data.CATS) for (String t : c[4].split("،")) { Word w = new Word(c[0], t, c[3]); out.put(w.id, w); }
     JSONArray a = custom.optJSONArray("words");
@@ -97,7 +105,8 @@ final class Store {
       Word w = new Word(c.id, o.optString("t"), c.tags);
       if (!out.containsKey(w.id)) out.put(w.id, w);
     }
-    return new ArrayList<>(out.values());
+    wordCache = new ArrayList<>(out.values());
+    return new ArrayList<>(wordCache);
   }
   /* n unused words; only the exhausted pool is recycled */
   List<Word> pick(List<Word> pool, int n) {
@@ -137,6 +146,7 @@ final class Store {
     if (l.size() < 8) return "لازم 8 كلمات مختلفة على الأقل.";
     String id = "u" + Long.toString(System.currentTimeMillis(), 36);
     try { custom.optJSONArray("cats").put(new JSONObject().put("id", id).put("name", n)); } catch (JSONException ignored) { }
+    catCache = null;
     addWords(id, l);
     return "";
   }
@@ -163,6 +173,7 @@ final class Store {
         JSONObject c = cats.getJSONObject(i);
         String id = c.getString("id");
         if (id.matches("u[a-z0-9]+") && cat(id) == null) custom.optJSONArray("cats").put(new JSONObject().put("id", id).put("name", c.getString("name")));
+        catCache = null;
       }
       int n = 0;
       for (int i = 0; i < words.length(); i++) {

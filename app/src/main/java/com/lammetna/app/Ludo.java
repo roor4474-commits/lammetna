@@ -67,10 +67,13 @@ final class Ludo {
     info = ui.muted("");
     board = new View(ui) {
       final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+      final Layer still = new Layer();
       @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, s); }
       @Override protected void onDraw(Canvas c) {
-        paintBoard(c, paint, getWidth() / 15f);
-        postInvalidateDelayed(flights.isEmpty() ? 60 : 16);
+        float s = getWidth() / 15f;
+        still.draw(c, getWidth(), layer -> paintBoard(layer, paint, s));
+        paintLive(c, paint, s);
+        if (flights.isEmpty()) postInvalidateDelayed(50); else postInvalidateOnAnimation();
       }
       @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_UP && !computer()) tap(e.getX() / getWidth() * 15, e.getY() / getHeight() * 15);
@@ -224,7 +227,6 @@ final class Ludo {
     p.setStyle(Paint.Style.FILL);
     box(c, p, 0, 0, 15 * s, 15 * s, s * .6f, 0xff2f2a4a);
     box(c, p, s * .12f, s * .12f, 14.76f * s, 14.76f * s, s * .5f, 0xfff6f3fb);
-    long now = System.currentTimeMillis();
     for (int k = 0; k < 4; k++) {
       float x = YARD[k][0] * s, y = YARD[k][1] * s;
       int colour = Color.parseColor(COL[k]);
@@ -235,13 +237,6 @@ final class Ludo {
       for (int t = 0; t < 4; t++) {
         p.setColor(Draw.mix(colour, 0xffffff, .72f));
         c.drawCircle(x + (2 + (t % 2) * 2) * s, y + (2 + (t / 2) * 2) * s, s * .72f, p);
-      }
-      if (k == colors[turn]) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(s * .2f);
-        p.setColor(((int) (140 + 110 * Math.sin(now / 250.0)) << 24) | 0xffffff);
-        c.drawRoundRect(x + s * .45f, y + s * .45f, x + 5.55f * s, y + 5.55f * s, s * .8f, s * .8f, p);
-        p.setStyle(Paint.Style.FILL);
       }
     }
     for (int i = 0; i < 52; i++) {
@@ -273,6 +268,16 @@ final class Ludo {
     c.drawCircle(m, m, s * .7f, p);
     star(c, p, m, m, s * .55f, 0xffffc83d);
 
+  }
+  private void paintLive(Canvas c, Paint p, float s) {
+    long now = System.currentTimeMillis();
+    p.setShader(null);
+    float hx = YARD[colors[turn]][0] * s, hy = YARD[colors[turn]][1] * s;
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(s * .2f);
+    p.setColor(((int) (140 + 110 * Math.sin(now / 250.0)) << 24) | 0xffffff);
+    c.drawRoundRect(hx + s * .45f, hy + s * .45f, hx + 5.55f * s, hy + 5.55f * s, s * .8f, s * .8f, p);
+    p.setStyle(Paint.Style.FILL);
     List<Integer> can = busy ? new ArrayList<Integer>() : movable();
     for (int i = 0; i < ps.size(); i++)
       for (int t = 0; t < 4; t++) {

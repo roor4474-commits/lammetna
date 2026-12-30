@@ -15,7 +15,7 @@ final class DieView extends View {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private long started;
   private boolean rolling;
-  private static final int FRAMES = 16, TICK = 62;
+  private static final int FRAMES = 12, TICK = 62;
   private static final int[][][] PIPS = {{{1,1}}, {{0,0},{2,2}}, {{0,0},{1,1},{2,2}}, {{0,0},{2,0},{0,2},{2,2}}, {{0,0},{2,0},{1,1},{0,2},{2,2}}, {{0,0},{2,0},{0,1},{2,1},{0,2},{2,2}}};
   private Runnable onTap;
   DieView(Context c, int value) { super(c); this.value = value; }
@@ -33,7 +33,7 @@ final class DieView extends View {
         value = result;
         rolling = false;
         invalidate();
-        postDelayed(() -> { if (isAttachedToWindow()) done.accept(result); }, 260);
+        postDelayed(() -> { if (isAttachedToWindow()) done.accept(result); }, 180);
       }
     }.run();
   }
@@ -64,6 +64,6 @@ final class DieView extends View {
     float r = s * (value == 1 ? .14f : .085f);
     for (int[] d : PIPS[Math.max(1, Math.min(6, value)) - 1]) c.drawCircle(x + s * (.25f + d[0] * .25f), y + s * (.25f + d[1] * .25f), r, p);
     c.restore();
-    if (rolling) postInvalidateDelayed(16);
+    if (rolling) postInvalidateOnAnimation();
   }
 }

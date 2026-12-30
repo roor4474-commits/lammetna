@@ -24,6 +24,6 @@ final class Confetti extends View {
       if (i % 2 == 0) c.drawCircle(x, y, r, p);
       else c.drawRect(x, y, x + r * 2.2f, y + r * (1 + (float) Math.abs(Math.sin(t * 8 + i))), p);
     }
-    postInvalidateDelayed(30);
+    postInvalidateOnAnimation();
   }
 }

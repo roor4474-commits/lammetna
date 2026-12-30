@@ -12,11 +12,19 @@ import android.view.View;
 /* a painted, animated world behind every game; positions come from the clock so redraws don't jump */
 final class Fx extends View {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final String scene, theme;
-  private final int base;
+  private String scene = "home", theme = "pastel";
+  private int base;
+  private LinearGradient glow;
+  private String glowKey = "";
+  private final Path path = new Path();
   private float w, h, u;
   private long now;
-  Fx(Context c, String scene, int base, String theme) { super(c); this.scene = scene; this.base = base; this.theme = theme; }
+  Fx(Context c) { super(c); }
+  void set(String scene, int base, String theme) {
+    if (scene.equals(this.scene) && base == this.base && theme.equals(this.theme)) return;
+    this.scene = scene; this.base = base; this.theme = theme;
+    invalidate();
+  }
 
   static String[] style(String scene) {
     switch (scene) {
@@ -42,7 +50,7 @@ final class Fx extends View {
   private void stroke(int colour, float width) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width); p.setColor(colour); }
   private float wave(int period, float shift) { return (float) Math.sin((now % period) / (double) period * Math.PI * 2 + shift); }
   private void shape(Canvas c, int colour, float... xy) {
-    Path path = new Path();
+    path.rewind();
     path.moveTo(xy[0], xy[1]);
     for (int i = 2; i < xy.length; i += 2) path.lineTo(xy[i], xy[i + 1]);
     path.close();
@@ -57,10 +65,14 @@ final class Fx extends View {
     p.setShader(null);
     fill(base);
     c.drawRect(0, 0, w, h, p);
-    p.setShader(new LinearGradient(0, 0, 0, h * .55f, alpha(colour, 0x70), alpha(colour, 0), Shader.TileMode.CLAMP));
+    String key = colour + " " + h;
+    if (!key.equals(glowKey)) {
+      glowKey = key;
+      glow = new LinearGradient(0, 0, 0, h * .55f, alpha(colour, 0x48), alpha(colour, 0), Shader.TileMode.CLAMP);
+    }
+    p.setShader(glow);
     c.drawRect(0, 0, w, h * .55f, p);
     p.setShader(null);
-    particles(c, s, colour);
     switch (scene) {
       case "mafia": city(c); break;
       case "spy": dossier(c, colour); break;
@@ -76,20 +88,10 @@ final class Fx extends View {
     }
     if (theme.equals("gahwa") && !scene.equals("mafia")) { shanasheel(c); if (!scene.equals("mhaibes")) tea(c); }
     if (theme.equals("ramadan")) lanterns(c);
-    postInvalidateDelayed(50);
-  }
-  private void particles(Canvas c, String[] s, int colour) {
-    for (int i = 0; i < 16; i++) {
-      float speed = 9000 + (i * 977) % 7000;
-      float t = ((now % (long) speed) / speed + (i * .137f)) % 1f;
-      boolean rising = scene.equals("truth") || scene.equals("thirty") || scene.equals("act");
-      float x = (i * 211 % 100) * u + (float) Math.sin(t * 6.28f + i) * u * 4;
-      float y = (rising ? 1 - t : t) * (h + 80) - 40;
-      p.setStyle(Paint.Style.FILL);
-      p.setTextSize(u * (3.5f + (i % 4) * 1.2f));
-      p.setColor(alpha(colour, 0x55));
-      c.drawText(s[1 + i % 3], x, y, p);
-    }
+    /* scenes with nothing moving are drawn once and cost nothing afterwards */
+    boolean still = !theme.equals("gahwa") && !theme.equals("ramadan")
+        && java.util.Arrays.asList("home", "ludo", "dots", "four", "act", "artist", "out", "likely", "snake").contains(scene);
+    if (!still) postInvalidateDelayed(40);
   }
   /* moon, stars and a sleeping city with lights going on and off */
   private void city(Canvas c) {

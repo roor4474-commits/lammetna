@@ -3,14 +3,20 @@ package com.lammetna.app;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
-import android.os.Handler;
-import android.os.Looper;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Supplier;
 
 /* all sounds are synthesised, the app ships no audio files */
 final class Sound {
   private static final int RATE = 22050;
   private final Store store;
-  private final Handler h = new Handler(Looper.getMainLooper());
+  /* one background thread owns every track, so the screen never waits for audio */
+  private final ExecutorService io = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "sound"); t.setDaemon(true); return t; });
+  private final Map<String, short[]> samples = new HashMap<>();
+  /* only a handful of tracks stay alive: Android limits them */
+  private final LinkedHashMap<String, AudioTrack> ready = new LinkedHashMap<>(16, .75f, true);
+  private static final int KEEP = 12;
   private AudioTrack music;
   Sound(Store s) { store = s; }
 
@@ -32,47 +38,56 @@ final class Sound {
     t.write(pcm, 0, pcm.length);
     return t;
   }
-  private void play(String flag, int msEach, double vol, int... notes) {
+  private void effect(String key, String flag, Supplier<short[]> make) {
     if (!store.flag(flag)) return;
-    try {
-      final AudioTrack t = track(render(notes, msEach, vol), AudioAttributes.USAGE_GAME);
-      t.play();
-      h.postDelayed(t::release, (long) msEach * notes.length + 200);
-    } catch (RuntimeException ignored) { }
+    io.execute(() -> {
+      try {
+        AudioTrack t = ready.get(key);
+        if (t == null) {
+          short[] pcm = samples.get(key);
+          if (pcm == null) samples.put(key, pcm = make.get());
+          t = track(pcm, AudioAttributes.USAGE_GAME);
+          ready.put(key, t);
+          Iterator<AudioTrack> oldest = ready.values().iterator();
+          while (ready.size() > KEEP) { oldest.next().release(); oldest.remove(); }
+        } else {
+          t.stop();
+          t.reloadStaticData();
+        }
+        t.play();
+      } catch (RuntimeException ignored) { }
+    });
   }
-  void click() { play("clicks", 45, .15, 520); }
-  void tick() { play("alerts", 70, .12, 880); }
-  void end() { play("alerts", 230, .3, 660, 520, 390); }
-  void win() { play("alerts", 140, .3, 523, 659, 784, 1047); }
-  void bad() { play("alerts", 250, .3, 220, 165); }
+  private void play(String key, String flag, int msEach, double vol, int... notes) { effect(key, flag, () -> render(notes, msEach, vol)); }
+  void click() { play("click", "clicks", 35, .12, 520); }
+  void tick() { play("tick", "alerts", 70, .12, 880); }
+  void end() { play("end", "alerts", 230, .3, 660, 520, 390); }
+  void win() { play("win", "alerts", 140, .3, 523, 659, 784, 1047); }
+  void bad() { play("bad", "alerts", 250, .3, 220, 165); }
 
   private static void put(short[] out, int at, double v) { if (at < out.length) out[at] = (short) Math.max(-32000, Math.min(32000, out[at] + v * Short.MAX_VALUE)); }
-  private void once(short[] pcm) {
-    try {
-      final AudioTrack t = track(pcm, AudioAttributes.USAGE_GAME);
-      t.play();
-      h.postDelayed(t::release, pcm.length * 1000L / RATE + 200);
-    } catch (RuntimeException ignored) { }
-  }
   /* a roll that speeds up and ends with one deep hit */
-  void drum() {
-    if (!store.flag("ambient")) return;
-    short[] out = new short[RATE * 12 / 10];
+  void drum() { effect("drum", "ambient", Sound::drumRoll); }
+  private static short[] drumRoll() {
+    short[] out = new short[RATE * 8 / 10];
     java.util.Random r = new java.util.Random(1);
-    double at = 0, gap = .11;
-    while (at < .8) {
-      for (int i = 0; i < 900; i++) put(out, (int) (at * RATE) + i, ((r.nextDouble() * 2 - 1) * .5 + Math.sin(2 * Math.PI * 150 * i / RATE)) * (1 - i / 900.0) * (.08 + at * .18));
+    double at = 0, gap = .09;
+    while (at < .45) {
+      for (int i = 0; i < 900; i++) put(out, (int) (at * RATE) + i, ((r.nextDouble() * 2 - 1) * .5 + Math.sin(2 * Math.PI * 150 * i / RATE)) * (1 - i / 900.0) * (.08 + at * .3));
       at += gap;
-      gap = Math.max(.035, gap * .84);
+      gap = Math.max(.035, gap * .82);
     }
-    for (int i = 0; i < RATE / 3; i++) put(out, (int) (.85 * RATE) + i, Math.sin(2 * Math.PI * 70 * i / RATE) * Math.exp(-i / 1800.0) * .8);
-    once(out);
+    for (int i = 0; i < RATE / 4; i++) put(out, (int) (.5 * RATE) + i, Math.sin(2 * Math.PI * 70 * i / RATE) * Math.exp(-i / 1500.0) * .8);
+    return out;
   }
   /* a die rattling across the table: sharp knocks that slow down, then one thud */
   void dice() {
-    if (!store.flag("alerts")) return;
+    int k = Logic.R.nextInt(3);
+    effect("dice" + k, "alerts", () -> rattle(k));
+  }
+  private static short[] rattle(int seed) {
     short[] out = new short[RATE * 11 / 10];
-    java.util.Random r = new java.util.Random();
+    java.util.Random r = new java.util.Random(10 + seed);
     double at = 0, gap = .045;
     while (at < .9) {
       double pitch = 1400 + r.nextInt(1500), loud = .32 * (1 - at * .5);
@@ -81,18 +96,20 @@ final class Sound {
       gap *= 1.11;
     }
     for (int i = 0; i < 2000; i++) put(out, (int) (.98 * RATE) + i, Math.sin(2 * Math.PI * 240 * i / RATE) * Math.exp(-i / 320.0) * .5);
-    once(out);
+    return out;
   }
   /* soft wooden tap, rising a little with every square */
   void step(int n) {
-    if (!store.flag("alerts")) return;
+    int k = Math.min(n, 12);
+    effect("step" + k, "alerts", () -> tap(k));
+  }
+  private static short[] tap(int n) {
     short[] out = new short[RATE / 10];
     double pitch = 420 * Math.pow(1.06, Math.min(n, 12));
     for (int i = 0; i < out.length; i++) put(out, i, Math.sin(2 * Math.PI * pitch * i / RATE) * Math.exp(-i / 260.0) * .3);
-    once(out);
+    return out;
   }
-  private void sweep(double from, double to, double seconds, double buzz) {
-    if (!store.flag("alerts")) return;
+  private static short[] sweep(double from, double to, double seconds, double buzz) {
     short[] out = new short[(int) (RATE * seconds)];
     double phase = 0;
     for (int i = 0; i < out.length; i++) {
@@ -100,12 +117,12 @@ final class Sound {
       phase += 2 * Math.PI * (from + (to - from) * t) / RATE;
       put(out, i, Math.sin(phase) * Math.sin(Math.PI * t) * .2 * (1 - buzz + buzz * Math.abs(Math.sin(i / 260.0))));
     }
-    once(out);
+    return out;
   }
-  void climb() { sweep(330, 1320, .9, .8); }
-  void slide() { sweep(900, 140, 1.0, .25); }
-  void applause() {
-    if (!store.flag("ambient")) return;
+  void climb() { effect("climb", "alerts", () -> sweep(330, 1320, .9, .8)); }
+  void slide() { effect("slide", "alerts", () -> sweep(900, 140, 1.0, .25)); }
+  void applause() { effect("applause", "ambient", Sound::clapping); }
+  private static short[] clapping() {
     short[] out = new short[RATE * 3];
     java.util.Random r = new java.util.Random(2);
     for (int k = 0; k < 520; k++) {
@@ -113,19 +130,22 @@ final class Sound {
       double loud = .14 * Math.min(1, Math.min(at / (RATE * .4), (out.length - at) / (RATE * 1.0)));
       for (int i = 0; i < 260; i++) put(out, at + i, (r.nextDouble() * 2 - 1) * Math.exp(-i / 55.0) * loud);
     }
-    once(out);
+    return out;
   }
   /* looping background of a place: crickets at night, tea glasses in the coffee house */
   private AudioTrack ambient;
   private String place;
-  void ambient(String name) {
+  void ambient(String name) { io.execute(() -> setPlace(name)); }
+  void pauseAmbient() { io.execute(this::stopAmbient); }
+  void resumeAmbient() { io.execute(this::startAmbient); }
+  private void setPlace(String name) {
     if (name == null ? place == null : name.equals(place)) return;
     place = name;
-    resumeAmbient();
+    startAmbient();
   }
-  void pauseAmbient() { if (ambient != null) { ambient.release(); ambient = null; } }
-  void resumeAmbient() {
-    pauseAmbient();
+  private void stopAmbient() { if (ambient != null) { ambient.release(); ambient = null; } }
+  private void startAmbient() {
+    stopAmbient();
     if (place == null || !store.flag("ambient")) return;
     boolean night = place.equals("crickets");
     short[] out = new short[RATE * (night ? 3 : 7)];
@@ -144,9 +164,11 @@ final class Sound {
   }
 
   private String scene = "home";
+  private String asked = "home";
   void scene(String s) {
-    if (s.equals(scene)) return;
-    scene = s;
+    if (s.equals(asked)) return;
+    asked = s;
+    io.execute(() -> scene = s);
     ambient(s.equals("mhaibes") ? "tea" : null);
     music(true);
   }
@@ -163,7 +185,8 @@ final class Sound {
       default: return new int[]{600, 262,330,392,440,392,330,294,330,220,262,330,392,330,294,262,196};
     }
   }
-  void music(boolean on) {
+  void music(boolean on) { io.execute(() -> loop(on)); }
+  private void loop(boolean on) {
     if (music != null) { music.release(); music = null; }
     if (!on || !store.flag("music")) return;
     try {

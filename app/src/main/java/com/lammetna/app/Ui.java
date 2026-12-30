@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -53,6 +54,9 @@ abstract class Ui extends Activity {
   private Runnable clock, back;
   private boolean paused;
   private ScrollView scroll;
+  private Fx backdrop;
+  private String lastTitle;
+  private int[] palette;
   LinearLayout page;
   AlertDialog dialog;
   void dismiss() { if (dialog != null) dialog.dismiss(); dialog = null; }
@@ -76,26 +80,51 @@ abstract class Ui extends Activity {
     int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
     return hour >= 6 && hour < 18 ? "pastel" : "night";
   }
+  /* parsed once per screen: color() is called from drawing code */
   int color(int i) {
-    String now = theme();
-    for (String[] t : THEMES) if (t[0].equals(now)) return Color.parseColor(t[i]);
-    return Color.parseColor(THEMES[0][i]);
+    if (palette == null) {
+      String now = theme();
+      String[] row = THEMES[0];
+      for (String[] t : THEMES) if (t[0].equals(now)) row = t;
+      palette = new int[row.length];
+      for (int k = BG; k < row.length; k++) palette[k] = Color.parseColor(row[k]);
+    }
+    return palette[i];
   }
   int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
   void screen(String title, Runnable onBack) {
     stopClock();
     back = onBack;
-    scroll = new ScrollView(this);
-    scroll.setFillViewport(true);
+    palette = null;
+    /* redrawing the same screen keeps its scroll position and doesn't animate */
+    boolean same = title != null && title.equals(lastTitle);
+    lastTitle = title;
+    if (frame == null) {
+      frame = new FrameLayout(this);
+      backdrop = new Fx(this);
+      scroll = new ScrollView(this);
+      scroll.setFillViewport(true);
+      scroll.setVerticalScrollBarEnabled(false);
+      frame.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+      frame.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+      setContentView(frame);
+    }
+    /* drop confetti and overlays left from the previous screen */
+    while (frame.getChildCount() > 2) frame.removeViewAt(2);
+    backdrop.set(scene, color(BG), theme());
     page = new LinearLayout(this);
     page.setOrientation(LinearLayout.VERTICAL);
-    page.setPadding(dp(14), dp(14), dp(14), dp(28));
+    page.setPadding(dp(16), dp(14), dp(16), dp(28));
+    scroll.removeAllViews();
+    scroll.setBackgroundColor(0);
     scroll.addView(page);
-    frame = new FrameLayout(this);
-    frame.addView(new Fx(this, scene, color(BG), theme()), new FrameLayout.LayoutParams(-1, -1));
-    frame.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-    setContentView(frame);
+    if (!same) {
+      scroll.scrollTo(0, 0);
+      page.setAlpha(0);
+      page.setTranslationY(dp(12));
+      page.animate().alpha(1).translationY(0).setDuration(160).start();
+    }
     getWindow().setStatusBarColor(color(BG));
     getWindow().setNavigationBarColor(color(BG));
     boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan", "royal").contains(theme());
@@ -113,8 +142,8 @@ abstract class Ui extends Activity {
   GradientDrawable shape(int fill) {
     GradientDrawable g = new GradientDrawable();
     g.setColor(fill);
-    g.setCornerRadius(dp(16));
-    g.setStroke(dp(1), (color(MUTED) & 0x00ffffff) | 0x55000000);
+    g.setCornerRadius(dp(18));
+    g.setStroke(dp(1), (color(MUTED) & 0x00ffffff) | 0x2e000000);
     return g;
   }
   LinearLayout row() {
@@ -164,6 +193,14 @@ abstract class Ui extends Activity {
     b.setPadding(dp(6), dp(8), dp(6), dp(8));
     b.setBackground(shape(color(selected ? ACCENT : CARD)));
     b.setTextColor(color(selected ? ON : TEXT));
+    b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    /* gives way a little under the finger */
+    b.setOnTouchListener((v, e) -> {
+      int a = e.getActionMasked();
+      if (a == MotionEvent.ACTION_DOWN) v.animate().scaleX(.96f).scaleY(.96f).setDuration(70).start();
+      else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) v.animate().scaleX(1).scaleY(1).setDuration(140).start();
+      return false;
+    });
     b.setOnClickListener(v -> { sound.click(); r.run(); });
     return b;
   }
@@ -250,9 +287,9 @@ abstract class Ui extends Activity {
       wait.setText("");
       card.setVisibility(View.VISIBLE);
       card.setRotationY(90);
-      card.animate().rotationY(0).setDuration(400).start();
+      card.animate().rotationY(0).setDuration(320).start();
       shake();
-    }, 850);
+    }, 500);
   }
   void face(String player, int size) { face(player, size, 0); }
   int faceOf(String player) { return player.equals(BOT) ? Face.ROBOT : store.face(player); }
@@ -271,9 +308,9 @@ abstract class Ui extends Activity {
   }
   /* little bounce for reveals and wins */
   void pop(View v) {
-    v.setScaleX(.4f);
-    v.setScaleY(.4f);
-    v.animate().scaleX(1f).scaleY(1f).setDuration(350).start();
+    v.setScaleX(.8f);
+    v.setScaleY(.8f);
+    v.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
   }
   /* shared end screen: records the winners for the night leaderboard */
   abstract void finish(String title, String body, List<String> winners, Runnable again);

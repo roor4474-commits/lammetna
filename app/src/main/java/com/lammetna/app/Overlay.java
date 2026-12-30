@@ -12,7 +12,7 @@ final class Overlay extends View {
   private final String kind, icon, title;
   private final long start = System.currentTimeMillis();
   Overlay(Context c, String kind, String icon, String title) { super(c); this.kind = kind; this.icon = icon; this.title = title; }
-  private int length() { return kind.equals("curtain") ? 1900 : kind.equals("night") ? 2400 : 6000; }
+  private int length() { return kind.equals("curtain") ? 1000 : kind.equals("night") ? 1700 : 4500; }
   private long age() { return System.currentTimeMillis() - start; }
 
   @Override public boolean onTouchEvent(MotionEvent e) { return !kind.equals("fireworks") && age() < length() - 500; }
@@ -25,10 +25,10 @@ final class Overlay extends View {
     if (kind.equals("curtain")) curtain(c, t, w, h, u);
     else if (kind.equals("night")) night(c, t, w, h, u);
     else fireworks(c, t, w, h, u);
-    postInvalidateDelayed(25);
+    postInvalidateOnAnimation();
   }
   private void curtain(Canvas c, long t, float w, float h, float u) {
-    float open = Math.max(0, Math.min(1, (t - 900) / 900f));
+    float open = Math.max(0, Math.min(1, (t - 350) / 600f));
     open = open * open * (3 - 2 * open);
     float half = w / 2 * (1 - open) + 6 * u * (1 - open);
     for (int side = 0; side < 2; side++)
@@ -37,7 +37,7 @@ final class Overlay extends View {
         p.setColor(i % 2 == 0 ? 0xffa3213f : 0xff801a31);
         if (side == 0) c.drawRect(a, 0, b + 1, h, p); else c.drawRect(w - b - 1, 0, w - a, h, p);
       }
-    if (t < 1100) {
+    if (t < 480) {
       p.setColor(0xfff2c94c);
       c.drawCircle(w / 2, h * .42f, 17 * u, p);
       p.setColor(0xfffffdf8);
@@ -50,7 +50,7 @@ final class Overlay extends View {
     }
   }
   private void night(Canvas c, long t, float w, float h, float u) {
-    float x = t / 2400f, dark = x < .35f ? x / .35f : x < .7f ? 1 : (1 - x) / .3f;
+    float x = t / 1700f, dark = x < .35f ? x / .35f : x < .7f ? 1 : (1 - x) / .3f;
     dark = Math.max(0, Math.min(1, dark));
     p.setColor(((int) (245 * dark) << 24) | 0x0b0820);
     c.drawRect(0, 0, w, h, p);
