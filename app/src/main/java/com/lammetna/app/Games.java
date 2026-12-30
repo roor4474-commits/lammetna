@@ -10,10 +10,10 @@ final class Games {
   private final MainActivity ui;
   Games(MainActivity ui) { this.ui = ui; }
 
-  private void quit() { ui.ask("تطلع من اللعبة؟ الجولة الحالية تروح.", ui::home); }
+  void quit() { ui.ask("تطلع من اللعبة؟ الجولة الحالية تروح.", ui::home); }
   private static String join(List<String> l) { return String.join("، ", l); }
   /* cover screen before anything secret */
-  private void handoff(String name, Runnable then) {
+  void handoff(String name, Runnable then) {
     ui.screen(null, this::quit);
     ui.big("📱");
     ui.text("سلّم الموبايل لـ");
@@ -23,7 +23,7 @@ final class Games {
     ui.wide("آني " + name + "، اعرض", true, then);
     ui.wide("طلوع من اللعبة", false, this::quit);
   }
-  private void reveal(List<String> ps, int i, Consumer<String> card, Runnable done) {
+  void reveal(List<String> ps, int i, Consumer<String> card, Runnable done) {
     if (i >= ps.size()) { done.run(); return; }
     handoff(ps.get(i), () -> {
       ui.screen(null, this::quit);
@@ -91,6 +91,8 @@ final class Games {
     void nightStart() {
       night++; votes.clear(); saved = null;
       ui.screen("🌙 الليل", Games.this::quit);
+      ui.overlay("night", "🌙", "الليل نزل...");
+      ui.sound.ambient("crickets");
       ui.announce("night");
       ui.big("🌙");
       ui.text("الليلة " + night + ". الموبايل يدور على الأحياء بالترتيب.");
@@ -137,8 +139,10 @@ final class Games {
       boolean dead = !victim.equals(saved);
       if (dead) { if (alive.size() == ps.size()) ui.store.addStat("firstdead", Collections.singletonList(victim)); alive.remove(victim); ui.sound.bad(); }
       else { ui.sound.win(); for (String p : ps) if (role.get(p).equals(DOC)) ui.store.addStat("doctor", Collections.singletonList(p)); }
+      ui.sound.ambient(null);
       ui.screen("☀️ طلع الصبح", Games.this::quit);
       ui.announce(dead ? "killed" : "saved");
+      if (dead) { ui.face(victim, 120, -1); ui.shake(); }
       ui.big(dead ? "انقتل " + victim : "محد مات الليلة 🎉");
       ui.wide("كمّلوا", true, () -> next(this::day));
     }
@@ -162,6 +166,8 @@ final class Games {
         ui.ask("تطردون " + who + "؟", () -> {
           alive.remove(who);
           ui.screen("انطرد", Games.this::quit);
+          ui.face(who, 120, -1);
+          ui.shake();
           ui.big(who);
           ui.text("كان " + role.get(who));
           ui.wide("كمّلوا", true, () -> next(this::nightStart));

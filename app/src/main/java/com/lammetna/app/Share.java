@@ -44,6 +44,25 @@ final class Share {
         y += 66;
         if (y > 1300) break;
       }
+      send(ui, b);
+    } catch (Exception e) { ui.toast("ما گدرت أسوي الصورة."); }
+  }
+  interface Art { void draw(Canvas c, Paint p); }
+  static void painting(Ui ui, String word, Art art) {
+    try {
+      Bitmap b = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888);
+      Canvas c = new Canvas(b);
+      Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+      c.drawColor(Color.parseColor("#3b2a33"));
+      p.setTextAlign(Paint.Align.CENTER);
+      line(c, p, "متحف جمعتنا 🖼️", 120, 76, "#f2c94c");
+      art.draw(c, p);
+      p.setStyle(Paint.Style.FILL);
+      line(c, p, "لوحة: " + word, 1280, 60, "#fbf3e6");
+      send(ui, b);
+    } catch (Exception e) { ui.toast("ما گدرت أسوي الصورة."); }
+  }
+  private static void send(Ui ui, Bitmap b) throws java.io.IOException {
       File f = new File(ui.getCacheDir(), "result.png");
       try (FileOutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, out); }
       Uri uri = Uri.parse("content://com.lammetna.app.share/result.png");
@@ -52,8 +71,7 @@ final class Share {
       send.putExtra(Intent.EXTRA_STREAM, uri);
       send.setClipData(ClipData.newRawUri("result", uri));
       send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      ui.startActivity(Intent.createChooser(send, "شارك النتيجة"));
-    } catch (Exception e) { ui.toast("ما گدرت أسوي الصورة."); }
+      ui.startActivity(Intent.createChooser(send, "شارك الصورة"));
   }
   private static void line2(Canvas c, Paint p, String s, float x, float y) {
     p.setColor(Color.parseColor("#4a3142"));

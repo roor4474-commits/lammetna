@@ -205,6 +205,10 @@ final class Extras {
     if (sc.isEmpty()) { ui.text("بعد محد فاز. العبوا أول!"); return; }
     List<String> names = new ArrayList<>(sc.keySet());
     names.sort((a, b) -> sc.get(b) - sc.get(a));
+    List<String> best3 = new ArrayList<>(names.subList(0, Math.min(3, names.size())));
+    int[] looks = new int[best3.size()];
+    for (int i = 0; i < looks.length; i++) looks[i] = ui.store.face(best3.get(i));
+    ui.page.addView(new Podium(ui, best3, looks), new android.widget.LinearLayout.LayoutParams(-1, -2));
     String[] medal = {"🥇", "🥈", "🥉"};
     for (int i = 0; i < names.size(); i++) {
       String n = names.get(i);

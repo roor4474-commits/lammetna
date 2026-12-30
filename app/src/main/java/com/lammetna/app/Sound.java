@@ -46,10 +46,72 @@ final class Sound {
   void win() { play("alerts", 140, .3, 523, 659, 784, 1047); }
   void bad() { play("alerts", 250, .3, 220, 165); }
 
+  private static void put(short[] out, int at, double v) { if (at < out.length) out[at] = (short) Math.max(-32000, Math.min(32000, out[at] + v * Short.MAX_VALUE)); }
+  private void once(short[] pcm) {
+    try {
+      final AudioTrack t = track(pcm, AudioAttributes.USAGE_GAME);
+      t.play();
+      h.postDelayed(t::release, pcm.length * 1000L / RATE + 200);
+    } catch (RuntimeException ignored) { }
+  }
+  /* a roll that speeds up and ends with one deep hit */
+  void drum() {
+    if (!store.flag("ambient")) return;
+    short[] out = new short[RATE * 12 / 10];
+    java.util.Random r = new java.util.Random(1);
+    double at = 0, gap = .11;
+    while (at < .8) {
+      for (int i = 0; i < 900; i++) put(out, (int) (at * RATE) + i, ((r.nextDouble() * 2 - 1) * .5 + Math.sin(2 * Math.PI * 150 * i / RATE)) * (1 - i / 900.0) * (.08 + at * .18));
+      at += gap;
+      gap = Math.max(.035, gap * .84);
+    }
+    for (int i = 0; i < RATE / 3; i++) put(out, (int) (.85 * RATE) + i, Math.sin(2 * Math.PI * 70 * i / RATE) * Math.exp(-i / 1800.0) * .8);
+    once(out);
+  }
+  void applause() {
+    if (!store.flag("ambient")) return;
+    short[] out = new short[RATE * 3];
+    java.util.Random r = new java.util.Random(2);
+    for (int k = 0; k < 520; k++) {
+      int at = r.nextInt(out.length - 400);
+      double loud = .14 * Math.min(1, Math.min(at / (RATE * .4), (out.length - at) / (RATE * 1.0)));
+      for (int i = 0; i < 260; i++) put(out, at + i, (r.nextDouble() * 2 - 1) * Math.exp(-i / 55.0) * loud);
+    }
+    once(out);
+  }
+  /* looping background of a place: crickets at night, tea glasses in the coffee house */
+  private AudioTrack ambient;
+  private String place;
+  void ambient(String name) {
+    if (name == null ? place == null : name.equals(place)) return;
+    place = name;
+    resumeAmbient();
+  }
+  void pauseAmbient() { if (ambient != null) { ambient.release(); ambient = null; } }
+  void resumeAmbient() {
+    pauseAmbient();
+    if (place == null || !store.flag("ambient")) return;
+    boolean night = place.equals("crickets");
+    short[] out = new short[RATE * (night ? 3 : 7)];
+    if (night)
+      for (double start : new double[]{.1, .55, 1.6, 2.05})
+        for (int pulse = 0; pulse < 4; pulse++)
+          for (int i = 0; i < 500; i++) put(out, (int) ((start + pulse * .05) * RATE) + i, Math.sin(2 * Math.PI * 4300 * i / RATE) * Math.sin(Math.PI * i / 500) * .035);
+    else
+      for (double start : new double[]{.4, .62, 3.9})
+        for (int i = 0; i < RATE / 4; i++) put(out, (int) (start * RATE) + i, (Math.sin(2 * Math.PI * 2637 * i / RATE) + .6 * Math.sin(2 * Math.PI * 4186 * i / RATE)) * Math.exp(-i / 900.0) * .06);
+    try {
+      ambient = track(out, AudioAttributes.USAGE_MEDIA);
+      ambient.setLoopPoints(0, out.length, -1);
+      ambient.play();
+    } catch (RuntimeException ignored) { }
+  }
+
   private String scene = "home";
   void scene(String s) {
     if (s.equals(scene)) return;
     scene = s;
+    ambient(s.equals("mhaibes") ? "tea" : null);
     music(true);
   }
   /* note list and tempo in ms: mysterious, playful or driving depending on the game */
@@ -59,7 +121,7 @@ final class Sound {
       case "spy": return new int[]{420, 220,262,247,262,330,311,330,262,220,208,220,247};
       case "out": case "likely": return new int[]{330, 392,330,440,392,523,440,392,330,294,330,392,262};
       case "thirty": return new int[]{300, 262,262,392,262,294,294,440,294,330,330,494,392};
-      case "act": case "truth": return new int[]{280, 330,392,494,392,349,440,523,440,392,494,587,494};
+      case "act": case "truth": case "artist": return new int[]{280, 330,392,494,392,349,440,523,440,392,494,587,494};
       case "mhaibes": return new int[]{360, 294,311,370,392,440,392,370,311,294,262,294,294};
       case "snake": case "ludo": case "dots": case "four": return new int[]{380, 523,392,440,330,349,262,349,392,523,440,392,330};
       default: return new int[]{600, 262,330,392,440,392,330,294,330,220,262,330,392,330,294,262,196};

@@ -37,9 +37,12 @@ public class MainActivity extends Ui {
     Snake snake = new Snake(this);
     Ludo ludo = new Ludo(this);
     Thirty thirty = new Thirty(this);
+    Artist artist = new Artist(this, g);
     extras = new Extras(this);
     games.add(new Game("mafia", "المافيا", "🕵️", 5, 12, "خداع", "مافيا ضد مواطنين، وياهم دكتور ومحقق.",
         "• كل واحد يشوف دوره بالسر.\n• بالليل الموبايل يدور على الأحياء: المافيا تختار ضحية، الدكتور ينقذ، المحقق يفحص، والمواطن يكتب شكه للتمويه.\n• الدكتور ما ينقذ نفس الشخص ليلتين ورا بعض.\n• بالنهار نقاش وتصويت على الطرد.\n• المواطنين يفوزون إذا خلصت المافيا، والمافيا تفوز إذا صارت قد الباقين أو أكثر.", g::mafia));
+    games.add(new Game("artist", "الرسام المزيف", "🎨", 3, 12, "خداع", "كلكم ترسمون نفس الشي، وواحد بيناتكم ما يعرفه.",
+        "• الكل يشوف الكلمة إلا المزيف، يشوف التصنيف بس.\n• بالدور، كل واحد يرسم خط واحد (بدون ما يرفع إصبعه)، جولتين.\n• لا ترسم واضح حيل حتى لا يعرفها المزيف، ولا غامض حتى لا يشكون بيك.\n• بعدها تصويت سري.\n• إذا انكشف المزيف عنده فرصة يخمن الكلمة، وإذا خمنها يفوز.", artist::start));
     games.add(new Game("spy", "الجاسوس", "🥷", 3, 12, "خداع", "الكل يعرف المكان إلا الجاسوس.",
         "• كل لاعب يشوف المكان ودوره، إلا الجاسوس.\n• تتساءلون بالدور بدون ما تفضحون المكان.\n• بعد الوقت تصوتون.\n• الجاسوس يكدر يخمن المكان بأي وقت: صح يفوز، غلط يخسر.\n• طرد بريء = فوز الجاسوس. من 7 لاعبين يصير جاسوسين.", g::spy));
     games.add(new Game("out", "برة السالفة", "🤷", 3, 12, "خداع", "واحد ما يعرف السالفة ويحاول يطمطمها.",
@@ -71,9 +74,16 @@ public class MainActivity extends Ui {
     store.addWins(winners);
     if (scene.equals("snake") || scene.equals("ludo")) store.addStat("luck", winners);
     screen("النتيجة", this::home);
-    if (winners.size() <= 3) for (String w : winners) face(w, 110);
+    if (!winners.isEmpty() && winners.size() <= 3) {
+      int[] looks = new int[winners.size()];
+      for (int i = 0; i < looks.length; i++) looks[i] = store.face(winners.get(i));
+      page.addView(new Podium(this, winners, looks), new LinearLayout.LayoutParams(-1, -2));
+    }
     pop(big(title));
     confetti();
+    overlay("fireworks", "", "");
+    sound.ambient(null);
+    sound.applause();
     announce("win");
     if (!body.isEmpty()) card(body);
     sound.win();
@@ -118,9 +128,10 @@ public class MainActivity extends Ui {
 
   void home() {
     scene("home");
+    sound.ambient(theme().equals("gahwa") ? "tea" : null);
     screen("جمعتنا", null);
     String[][] sections = {{"تحديات", "⚡ تحديات وسوالف", "#f6e2c8"}, {"خداع", "🎭 ألعاب الخدع", "#fbdcd5"}, {"حركة", "🏃 ألعاب الحركة", "#fde8c4"}, {"كلمات", "💬 ألعاب الكلمات", "#d3ece2"}, {"طاولة", "🎲 ألعاب الطاولة", "#e4ddf3"}};
-    boolean light = store.theme().equals("pastel");
+    boolean light = theme().equals("pastel");
     for (String[] section : sections) {
       TextView h = text(section[1]);
       h.setGravity(Gravity.START);
@@ -214,7 +225,7 @@ public class MainActivity extends Ui {
     });
     wide("➕ تعديل الأسماء", false, () -> players(() -> intro(g, null)));
     boolean ok = sel.size() >= g.min && sel.size() <= g.max;
-    if (ok) wide("يلا", true, () -> { scene(g.id); g.start.accept(new ArrayList<>(sel)); });
+    if (ok) wide("يلا", true, () -> { scene(g.id); g.start.accept(new ArrayList<>(sel)); overlay("curtain", g.icon, g.name); });
     else muted("مختارين " + sel.size() + "، والمطلوب " + g.min + " إلى " + g.max);
   }
   private void rules() {
@@ -227,11 +238,13 @@ public class MainActivity extends Ui {
     text("الثيم");
     List<String> l = new ArrayList<>();
     int on = 0;
+    wide("🌗 تلقائي: فاتح بالنهار وغامق بالليل", store.theme().equals("auto"), () -> { store.theme("auto"); settings(); });
+    if (store.theme().equals("auto")) on = -1;
     for (int i = 0; i < THEMES.length; i++) { l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
     grid(l, 2, Collections.singletonList(on), i -> { store.theme(THEMES[i][0]); settings(); });
     text("الصوت");
-    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}, {"voice", "🎙️ صوت المذيع"}};
-    for (String[] f : flags) wide(f[1] + ": " + (store.flag(f[0]) ? "شغّال" : "طافي"), store.flag(f[0]), () -> { store.toggle(f[0]); sound.music(true); settings(); });
+    String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}, {"voice", "🎙️ صوت المذيع"}, {"ambient", "🏮 أصوات الأجواء"}};
+    for (String[] f : flags) wide(f[1] + ": " + (store.flag(f[0]) ? "شغّال" : "طافي"), store.flag(f[0]), () -> { store.toggle(f[0]); sound.music(true); sound.resumeAmbient(); settings(); });
     wide("🎙️ سجّل صوت المذيع", true, this::voices);
     text("البيانات");
     wide("تصفير سجل الكلمات المستعملة (" + store.usedCount() + ")", false, () -> ask("تصفّر السجل؟", () -> { store.clearUsed(); settings(); }));

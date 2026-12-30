@@ -34,6 +34,8 @@ abstract class Ui extends Activity {
     {"violet", "بنفسجي وأسود", "#0c0a12", "#1a1626", "#efeafc", "#a89fc2", "#9d6bff", "#140b26"},
     {"gold", "أصفر وأسود", "#0d0d0b", "#1b1a15", "#f8f3df", "#b4ac8d", "#f5c518", "#171300"},
     {"clay", "كريمي وطابوقي", "#f6efe2", "#fffaf0", "#35302a", "#6f675c", "#a9512f", "#ffffff"},
+    {"gahwa", "گهوة بغدادية", "#f3e3c8", "#fff8ea", "#3b2414", "#76563c", "#8c3b1e", "#ffffff"},
+    {"ramadan", "سهرة رمضان", "#101236", "#1c1f4d", "#fdf3d6", "#b9b4dc", "#f2b84b", "#2a1a00"},
     {"night", "ليلي تركواز", "#0b1622", "#132334", "#e6f1fb", "#93aac0", "#38bdae", "#04201d"}
   };
   static final int BG = 2, CARD = 3, TEXT = 4, MUTED = 5, ACCENT = 6, ON = 7;
@@ -59,12 +61,20 @@ abstract class Ui extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   }
-  @Override protected void onResume() { super.onResume(); sound.music(true); }
-  @Override protected void onPause() { super.onPause(); voice.stop(); sound.music(false); }
+  @Override protected void onResume() { super.onResume(); sound.music(true); sound.resumeAmbient(); }
+  @Override protected void onPause() { super.onPause(); voice.stop(); sound.music(false); sound.pauseAmbient(); }
   @Override public void onBackPressed() { if (back != null) back.run(); else super.onBackPressed(); }
 
+  /* "auto" is cream by day and dark by night */
+  String theme() {
+    String t = store.theme();
+    if (!t.equals("auto")) return t;
+    int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+    return hour >= 6 && hour < 18 ? "pastel" : "night";
+  }
   int color(int i) {
-    for (String[] t : THEMES) if (t[0].equals(store.theme())) return Color.parseColor(t[i]);
+    String now = theme();
+    for (String[] t : THEMES) if (t[0].equals(now)) return Color.parseColor(t[i]);
     return Color.parseColor(THEMES[0][i]);
   }
   int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -79,12 +89,12 @@ abstract class Ui extends Activity {
     page.setPadding(dp(14), dp(14), dp(14), dp(28));
     scroll.addView(page);
     frame = new FrameLayout(this);
-    frame.addView(new Fx(this, scene, color(BG)), new FrameLayout.LayoutParams(-1, -1));
+    frame.addView(new Fx(this, scene, color(BG), theme()), new FrameLayout.LayoutParams(-1, -1));
     frame.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     setContentView(frame);
     getWindow().setStatusBarColor(color(BG));
     getWindow().setNavigationBarColor(color(BG));
-    boolean dark = store.theme().equals("violet") || store.theme().equals("gold") || store.theme().equals("night");
+    boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan").contains(theme());
     getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     if (title != null) {
       LinearLayout head = row();
@@ -193,6 +203,18 @@ abstract class Ui extends Activity {
   /* each game has its own backdrop and music */
   void scene(String s) { scene = s; sound.scene(s); }
   void confetti() { frame.addView(new Confetti(this), new FrameLayout.LayoutParams(-1, -1)); }
+  void overlay(String kind, String icon, String title) { frame.addView(new Overlay(this, kind, icon, title), new FrameLayout.LayoutParams(-1, -1)); }
+  void shake() {
+    final View v = page;
+    final int[] k = {0};
+    buzz(250);
+    new Runnable() {
+      @Override public void run() {
+        v.setTranslationX(k[0] < 9 ? (k[0] % 2 == 0 ? 1 : -1) * dp(12 - k[0]) : 0);
+        if (++k[0] <= 9) v.postDelayed(this, 45);
+      }
+    }.run();
+  }
   void announce(String key) { if (store.flag("voice")) voice.play(key); }
   /* a playing card that flips over to show a secret */
   void flipCard(String emoji, String title, String sub, String colour) {
@@ -216,11 +238,21 @@ abstract class Ui extends Activity {
     p.topMargin = dp(16);
     page.addView(card, p);
     card.setCameraDistance(dp(8000));
-    card.setRotationY(90);
-    card.animate().rotationY(0).setDuration(450).start();
+    /* the same drum roll and shake for every role, so nothing leaks to the table */
+    card.setVisibility(View.INVISIBLE);
+    TextView wait = muted("🥁 ...");
+    sound.drum();
+    card.postDelayed(() -> {
+      wait.setText("");
+      card.setVisibility(View.VISIBLE);
+      card.setRotationY(90);
+      card.animate().rotationY(0).setDuration(400).start();
+      shake();
+    }, 850);
   }
-  void face(String player, int size) {
-    Face f = new Face(this, store.face(player));
+  void face(String player, int size) { face(player, size, 0); }
+  void face(String player, int size, int mood) {
+    Face f = new Face(this, store.face(player)).mood(mood);
     page.addView(f, new LinearLayout.LayoutParams(-1, dp(size)));
     pop(f);
   }
