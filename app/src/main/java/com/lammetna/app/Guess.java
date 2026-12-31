@@ -76,7 +76,7 @@ final class Guess {
 
   void start(List<String> players) {
     ps = new ArrayList<>(players);
-    ui.screen("⚽ خمّن اللاعب", this::quit);
+    ui.screen("⚽ كشّاف النجوم", this::quit);
     ui.text("تطلع معلومات عن لاعب وحدة وحدة. أول معلومة تسوه 4 نقاط، وكل معلومة زيادة تنقص نقطة.\n\nاللي يعرفه يضغط اسمه ويختار. إذا غلط يطلع من هاي الجولة.");
     ui.text("كم جولة؟");
     ui.grid(Arrays.asList("5", "10", "15"), 3, null, i -> { rounds = 5 + 5 * i; score = new int[ps.size()]; round = 0; next(); });
