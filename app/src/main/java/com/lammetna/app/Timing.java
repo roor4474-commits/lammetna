@@ -1,5 +1,9 @@
 package com.lammetna.app;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.view.View;
+import android.widget.LinearLayout;
 import java.util.*;
 
 /* the inner clock: an impostor who doesn't know the target, or guessing how long the judge's timer ran */
@@ -16,12 +20,55 @@ final class Timing {
   private int[] score, guess;
   private long began;
   private double ran;
+  /* players of the impostor mode can choose to count in their heads instead */
+  private boolean hidden;
 
   Timing(MainActivity ui, Games games) { this.ui = ui; this.games = games; }
 
   private void quit() { ui.ask("تطلع من اللعبة؟", ui::home); }
-  private static String secs(double t) { return String.format(Locale.US, "%.1f", t); }
+  private static String secs(double t) { return String.format(Locale.US, "%.2f", t); }
   private static double since(long start) { return (System.nanoTime() - start) / 1e9; }
+
+  /* minutes : seconds . hundredths */
+  static String stamp(double t) {
+    long c = (long) (t * 100);
+    return String.format(Locale.US, "%02d:%02d.%02d", c / 6000, c / 100 % 60, c % 100);
+  }
+  /* a stopwatch in the theme's colours; fixed >= 0 shows a stopped time, otherwise it runs from start */
+  private void stopwatch(long start, double fixed) {
+    View v = new View(ui) {
+      final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .9f)); }
+      @Override protected void onDraw(Canvas c) {
+        double t = fixed >= 0 ? fixed : since(start);
+        float u = getWidth() / 100f, cx = 50 * u, cy = 45 * u, r = 40 * u;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(ui.color(Ui.CARD));
+        c.drawCircle(cx, cy, r, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3.5f * u);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(ui.color(Ui.MUTED));
+        p.setAlpha(60);
+        c.drawCircle(cx, cy, r, p);
+        p.setAlpha(255);
+        p.setColor(ui.color(Ui.ACCENT));
+        /* the ring goes round once a minute */
+        c.drawArc(cx - r, cy - r, cx + r, cy + r, -90, (float) (t % 60 * 6), false, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(ui.color(Ui.TEXT));
+        p.setTextSize(15 * u);
+        c.drawText(stamp(t), cx, cy + 5 * u, p);
+        p.setColor(ui.color(Ui.MUTED));
+        p.setTextSize(4 * u);
+        c.drawText("دقيقة : ثانية . أجزاء", cx, cy + 15 * u, p);
+        if (fixed < 0) postInvalidateOnAnimation();
+      }
+    };
+    v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    ui.page.addView(v, new LinearLayout.LayoutParams(-1, -2));
+  }
 
   void start(List<String> players) {
     ps = new ArrayList<>(players);
@@ -32,6 +79,7 @@ final class Timing {
       impostor();
     });
     ui.muted("الكل يعرف الوقت إلا واحد. وقّفوا التايمر بدون ما تعبرونه.");
+    ui.wide(hidden ? "🙈 تايمر الإمبوستر: مخفي (أصعب)" : "👁️ تايمر الإمبوستر: ظاهر", false, () -> { hidden = !hidden; start(ps); });
     ui.wide("👂 خمّن الوقت (ويا حكم)", false, () -> { score = new int[ps.size()]; judge(); });
     ui.muted("الحكم يشغل ويطفي، وإنتو تسمعون وتخمنون كم ثانية.");
   }
@@ -53,13 +101,13 @@ final class Timing {
     ui.screen("⌛ دور " + p, this::quit);
     ui.face(p, 130);
     ui.big(p);
-    ui.text("اضغط ابدأ وعد بقلبك، ووقّف قبل ما تعبر الوقت.\nالتايمر مخفي.");
+    ui.text(hidden ? "اضغط ابدأ وعد بقلبك، ووقّف قبل ما تعبر الوقت." : "وقّف قبل ما تعبر الوقت، ولا تخلي غيرك يشوف شاشتك.");
     ui.wide("▶️ ابدأ", true, () -> {
       final long start = System.nanoTime();
       ui.sound.timerStart();
       ui.screen(null, this::quit);
-      ui.big("⌛");
-      ui.big(p + " يعد...");
+      ui.big(hidden ? p + " يعد..." : p);
+      if (hidden) ui.big("⌛"); else stopwatch(start, -1);
       ui.wide("⏹️ وقّف", true, () -> {
         times.put(p, since(start));
         ui.sound.timerStop();
@@ -101,7 +149,7 @@ final class Timing {
   }
   private void judge() {
     ui.screen("👂 خمّن الوقت", this::quit);
-    ui.text("الموبايل عند الحكم. هو يشغل ويطفي، وإنتو اسمعوا الصوت وعدّوا بقلوبكم.\nالمضبوط (لأقرب ثانية) نقطتين، وإذا محد ضبطها فالأقرب نقطة.");
+    ui.text("الموبايل عند الحكم ووحده يشوف التايمر. هو يشغل ويطفي، وإنتو اسمعوا الصوت وعدّوا بقلوبكم.\nالمضبوط (لأقرب ثانية) نقطتين، وإذا محد ضبطها فالأقرب نقطة.");
     ui.card(scores());
     ui.wide("▶️ شغّل التايمر", true, this::running);
     ui.wide("🔊 جرّب صوت التشغيل", false, () -> ui.sound.timerStart());
@@ -114,15 +162,20 @@ final class Timing {
     began = System.nanoTime();
     ui.sound.timerStart();
     ui.screen(null, this::quit);
-    ui.big("⌛");
-    ui.big("التايمر يشتغل...");
-    /* nothing on screen counts, so nobody can peek */
+    ui.big("للحكم فقط 🤫");
+    stopwatch(began, -1);
     ui.wide("⏹️ طفّي", true, () -> {
       ran = Math.min(LIMIT, since(began));
       ui.sound.timerStop();
       guess = new int[ps.size()];
-      ask(0);
+      stopped();
     });
+  }
+  private void stopped() {
+    ui.screen(null, this::quit);
+    ui.big("للحكم فقط 🤫");
+    stopwatch(began, ran);
+    ui.wide("سجّل التخمينات", true, () -> ask(0));
   }
   private void ask(int i) {
     if (i >= ps.size()) { result(); return; }
