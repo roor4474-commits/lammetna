@@ -35,6 +35,18 @@ final class Store {
     if (k.equals("custom")) { catCache = null; wordCache = null; }
     p.edit().putString(k, v).apply();
   }
+  /* the last games played, newest first */
+  List<String> recent() {
+    List<String> l = new ArrayList<>();
+    for (String s : p.getString("recent", "").split(",")) if (!s.isEmpty()) l.add(s);
+    return l;
+  }
+  void played(String id) {
+    List<String> l = recent();
+    l.remove(id);
+    l.add(0, id);
+    put("recent", String.join(",", l.subList(0, Math.min(3, l.size()))));
+  }
   String theme() { return p.getString("theme", "auto"); }
   void theme(String t) { put("theme", t); }
   boolean flag(String k) { return p.getBoolean(k, !k.equals("music")); }

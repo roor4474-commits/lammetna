@@ -42,8 +42,8 @@ final class Overlay extends View {
       c.drawCircle(w / 2, h * .42f, 17 * u, p);
       p.setColor(0xfffffdf8);
       c.drawCircle(w / 2, h * .42f, 15 * u, p);
-      p.setTextSize(16 * u);
-      c.drawText(icon, w / 2, h * .42f + 5.5f * u, p);
+      Art.tile(c, p, icon, w / 2 - 11 * u, h * .42f - 11 * u, 22 * u);
+      p.setTextAlign(Paint.Align.CENTER);
       p.setTextSize(10 * u);
       p.setColor(0xfffff3d6);
       c.drawText(title, w / 2, h * .42f + 32 * u, p);

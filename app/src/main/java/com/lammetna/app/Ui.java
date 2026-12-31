@@ -182,8 +182,8 @@ abstract class Ui extends Activity {
     p.topMargin = dp(10);
     return p;
   }
-  Button button(String s, boolean selected, Runnable r) {
-    Button b = new Button(this);
+  Button button(String s, boolean selected, Runnable r) { return dress(new Button(this), s, selected, r); }
+  Button dress(Button b, String s, boolean selected, Runnable r) {
     b.setText(s);
     b.setAllCaps(false);
     b.setTextSize(16);

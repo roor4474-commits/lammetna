@@ -160,7 +160,7 @@ public class MainActivity extends Ui {
       dots.addView(d);
     }
     page.addView(dots);
-    Button go = wide("يلا نبلش", false, () -> { if (!store.players.isEmpty()) home(); else players(null); });
+    Button go = wide("يلا نبلش", false, () -> { if (store.number("tour") == 0) tour(0); else if (!store.players.isEmpty()) home(); else players(null); });
     Button alone = wide("🧍 العب وحدك", false, () -> solo.menu());
     alone.setBackground(shape(Color.parseColor("#d9eee6")));
     alone.setTextColor(ink);
@@ -172,30 +172,67 @@ public class MainActivity extends Ui {
     scene("home");
     sound.ambient(theme().equals("gahwa") ? "tea" : null);
     screen("جمعتنا", null);
-    String[][] sections = {{"تحديات", "تحديات وسوالف", "#f6e2c8"}, {"خداع", "ألعاب الخدع", "#fbdcd5"}, {"حركة", "ألعاب الحركة", "#fde8c4"}, {"كلمات", "ألعاب الكلمات", "#d3ece2"}, {"طاولة", "ألعاب الطاولة", "#e4ddf3"}};
-    boolean light = theme().equals("pastel");
+    String[][] sections = {{"تحديات", "تحديات وسوالف"}, {"خداع", "ألعاب الخدع"}, {"حركة", "ألعاب الحركة"}, {"كلمات", "ألعاب الكلمات"}, {"طاولة", "ألعاب الطاولة"}};
     solo.leave();
     wide("🧍 العب وحدك · ضد الكمبيوتر وتحديات", true, solo::menu);
+    List<Game> last = new ArrayList<>();
+    for (String id : store.recent()) for (Game g : games) if (g.id.equals(id)) last.add(g);
+    if (!last.isEmpty()) {
+      heading("لعبتوها آخر مرة");
+      cards(last, 3, true);
+    }
     for (String[] section : sections) {
-      TextView h = text(section[1]);
-      h.setGravity(Gravity.START);
-      h.setTextSize(15);
-      h.setTextColor(color(MUTED));
-      h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-      h.setPadding(dp(8), dp(16), dp(8), 0);
+      heading(section[1]);
       List<Game> shown = new ArrayList<>();
-      List<String> names = new ArrayList<>();
-      for (Game g : games) if (g.kind.equals(section[0])) { shown.add(g); names.add(g.icon + "\n" + g.name + "\nمن " + g.min + " إلى " + g.max + " لاعب"); }
-      for (Button b : grid(names, 2, null, i -> intro(shown.get(i), null))) {
-        b.setMinimumHeight(dp(108));
-        if (light) b.setBackground(shape(Color.parseColor(section[2])));
-      }
+      for (Game g : games) if (g.kind.equals(section[0])) shown.add(g);
+      cards(shown, 2, false);
     }
     text("");
     grid(Arrays.asList("🏆 بطل اللمة", "🎡 عجلة العقوبات"), 2, null, i -> { if (i == 0) extras.leaderboard(); else extras.wheel(this::home); });
     grid(Arrays.asList("👥 اللاعبين (" + store.players.size() + ")", "🗂️ الكلمات", "📖 القواعد", "⚙️ الإعدادات"), 2, null, i -> {
       if (i == 0) players(null); else if (i == 1) words(); else if (i == 2) rules(); else settings();
     });
+  }
+
+  private void heading(String title) {
+    TextView h = text(title);
+    h.setGravity(Gravity.START);
+    h.setTextSize(17);
+    h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    h.setPadding(dp(8), dp(16), dp(8), 0);
+  }
+  private void cards(List<Game> list, int columns, boolean small) {
+    LinearLayout r = null;
+    for (int i = 0; i < list.size(); i++) {
+      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); page.addView(r, lp); }
+      Game g = list.get(i);
+      Button b = dress(new Card(this, g.id, g.name, g.min == g.max ? g.min + " لاعبين" : "من " + g.min + " إلى " + g.max, small), g.name, false, () -> intro(g, null));
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+      p.setMarginStart(dp(4));
+      p.setMarginEnd(dp(4));
+      r.addView(b, p);
+    }
+    for (int i = list.size(); r != null && i % columns != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+  }
+  /* three pictures that explain the app, shown the first time only */
+  private void tour(int n) {
+    String[][] pages = {
+      {"mafia", "موبايل واحد يكفي", "دوّروه بيناتكم. كل شي سري يطلع لصاحبه بس."},
+      {"thirty", "اختاروا لعبتكم", "كل لعبة بيها شرحها، وتختارون منو يلعب قبل ما تبدون."},
+      {"timer", "بلا نت ولا تسجيل", "اضيفوا أسماءكم مرة وحدة، وابدوا اللمة."}};
+    screen(null, n == 0 ? this::splash : () -> tour(n - 1));
+    View art = new View(this) {
+      final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .7f)); }
+      @Override protected void onDraw(android.graphics.Canvas c) { float side = getWidth() * .5f; Art.tile(c, p, pages[n][0], (getWidth() - side) / 2, getWidth() * .1f, side); }
+    };
+    page.addView(art, new LinearLayout.LayoutParams(-1, -2));
+    big(pages[n][1]);
+    text(pages[n][2]);
+    muted((n + 1) + " من " + pages.length);
+    Runnable done = () -> { store.number("tour", 1); if (!store.players.isEmpty()) home(); else players(null); };
+    wide(n < pages.length - 1 ? "التالي" : "يلا", true, n < pages.length - 1 ? () -> tour(n + 1) : done);
+    if (n < pages.length - 1) wide("تخطي", false, done);
   }
 
   private void players(Runnable next) {
@@ -258,8 +295,15 @@ public class MainActivity extends Ui {
   }
   private void intro(Game g, List<String> chosen) {
     final List<String> sel = chosen != null ? chosen : new ArrayList<>(store.players.subList(0, Math.min(g.max, store.players.size())));
-    screen(g.icon + " " + g.name, this::home);
-    card(g.about + "\n\n" + g.rules);
+    screen(g.name, this::home);
+    View art = new View(this) {
+      final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .3f)); }
+      @Override protected void onDraw(android.graphics.Canvas c) { float side = getWidth() * .25f; Art.tile(c, p, g.id, (getWidth() - side) / 2, getWidth() * .02f, side); }
+    };
+    page.addView(art, new LinearLayout.LayoutParams(-1, -2));
+    muted(g.about);
+    card(g.rules);
     text("منو يلعب؟ (" + g.min + " إلى " + g.max + ")");
     List<Integer> on = new ArrayList<>();
     for (int i = 0; i < store.players.size(); i++) if (sel.contains(store.players.get(i))) on.add(i);
@@ -272,7 +316,7 @@ public class MainActivity extends Ui {
     });
     wide("➕ تعديل الأسماء", false, () -> players(() -> intro(g, null)));
     boolean ok = sel.size() >= g.min && sel.size() <= g.max;
-    if (ok) wide("يلا", true, () -> { scene(g.id); g.start.accept(new ArrayList<>(sel)); overlay("curtain", g.icon, g.name); });
+    if (ok) wide("يلا", true, () -> { store.played(g.id); scene(g.id); g.start.accept(new ArrayList<>(sel)); overlay("curtain", g.id, g.name); });
     else muted("مختارين " + sel.size() + "، والمطلوب " + g.min + " إلى " + g.max);
   }
   private void rules() {
