@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import java.util.*;
 
@@ -75,6 +76,8 @@ final class Duel {
   /* secret[i] is the card player i has to guess */
   private final String[][] secret = new String[2][];
   private int round, turn;
+  /* the players type the cards for each other instead of drawing from the app */
+  private boolean own;
 
   Duel(MainActivity ui, Games games) { this.ui = ui; this.games = games; }
 
@@ -88,15 +91,44 @@ final class Duel {
     ui.screen("🆚 وجه لوجه", this::quit);
     ui.text("كل واحد يشوف كارت اللاعب اللي خصمه لازم يعرفه.");
     ui.card("• بالدور، اسأل سؤال جوابه «إي» أو «لا».\n• خصمك يجاوب من الكارت اللي عنده.\n• إذا عرفت لاعبك خمّن: صح تاخذ نقطة، غلط النقطة إله.\n• أول واحد يوصل " + WIN + " يفوز.");
-    ui.wide("يلا", true, this::deal);
+    ui.text("منين اللاعبين؟");
+    ui.wide("🎲 من لاعبين التطبيق (" + CARDS.length + ")", true, () -> { own = false; deal(); });
+    ui.wide("✍️ كل واحد يكتب لاعب للثاني", false, () -> { own = true; deal(); });
   }
   private void deal() {
+    if (own) {
+      turn = round++ % 2;
+      write(0, () -> write(1, this::play));
+      return;
+    }
     List<Store.Word> pool = new ArrayList<>();
     for (String s : CARDS) pool.add(new Store.Word("duel", s.substring(0, s.indexOf('|')), s));
     List<Store.Word> two = ui.store.pick(pool, 2);
     for (int i = 0; i < 2; i++) secret[i] = two.get(i).tags.split("\\|");
     turn = round++ % 2;
     show(0, () -> show(1, this::play));
+  }
+  /* player i types the player that the other one has to guess */
+  private void write(int i, Runnable then) {
+    games.handoff(ps.get(i), () -> {
+      ui.screen("✍️ " + ps.get(i), this::quit);
+      ui.text("اكتب اسم لاعب حتى " + ps.get(1 - i) + " يحزره. لا تخليه يشوف!");
+      EditText in = ui.input("اسم اللاعب", 1);
+      ui.wide("ثبّت واخفيه", true, () -> {
+        String name = in.getText().toString().trim();
+        if (name.length() < 2 || name.length() > 30) { ui.toast("اكتب اسم من حرفين لـ30 حرف."); return; }
+        secret[1 - i] = find(name);
+        then.run();
+      });
+    });
+  }
+  /* a typed name that the app knows gets the full card */
+  private static String[] find(String name) {
+    for (String s : CARDS) {
+      String[] c = s.split("\\|");
+      if (Logic.norm(c[0]).equals(Logic.norm(name))) return c;
+    }
+    return new String[]{name, "", "", ""};
   }
   /* player i looks at the card the other one is after */
   private void show(int i, Runnable then) {
@@ -124,6 +156,7 @@ final class Duel {
     ui.wide("گلته، اكشفوا 🥁", true, () -> {
       List<String> names = new ArrayList<>();
       for (String s : CARDS) names.add(s.substring(0, s.indexOf('|')));
+      if (!names.contains(secret[turn][0])) names.add(secret[turn][0]);
       Reveal.show(ui, this::quit, "لاعب " + ps.get(turn) + " چان...", names, null, names.indexOf(secret[turn][0]), secret[turn][0], true, this::judge);
     });
     ui.wide("رجوع", false, this::play);
@@ -172,7 +205,7 @@ final class Duel {
         p.setColor(Color.WHITE);
         line(canvas, p, "⚽", 37 * u, 15 * u, u);
         line(canvas, p, c[0], 64 * u, 10 * u, u);
-        line(canvas, p, c[1] + "  ·  " + c[2], 73 * u, 5.5f * u, u);
+        line(canvas, p, c[1].isEmpty() ? "لاعب من اختياركم" : c[1] + "  ·  " + c[2], 73 * u, 5.5f * u, u);
         p.setColor(0xffffd54f);
         line(canvas, p, c[3], 82 * u, 4.6f * u, u);
       }
