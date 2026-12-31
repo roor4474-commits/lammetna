@@ -63,6 +63,8 @@ final class Sound {
   void tick() { play("tick", "alerts", 70, .12, 880); }
   void end() { play("end", "alerts", 230, .3, 660, 520, 390); }
   void win() { play("win", "alerts", 140, .3, 523, 659, 784, 1047); }
+  void timerStart() { play("tstart", "timer", 110, .45, 660, 990); }
+  void timerStop() { play("tstop", "timer", 110, .45, 990, 495); }
   void bad() { play("bad", "alerts", 250, .3, 220, 165); }
 
   private static void put(short[] out, int at, double v) { if (at < out.length) out[at] = (short) Math.max(-32000, Math.min(32000, out[at] + v * Short.MAX_VALUE)); }

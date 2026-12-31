@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.lammetna.app'
     compileSdk 34
-    defaultConfig { applicationId 'com.lammetna.app'; minSdk 26; targetSdk 34; versionCode 12; versionName '11.0' }
+    defaultConfig { applicationId 'com.lammetna.app'; minSdk 26; targetSdk 34; versionCode 13; versionName '12.0' }
     signingConfigs {
         fixed {
             if (System.getenv('KEYSTORE_PASSWORD')) {
