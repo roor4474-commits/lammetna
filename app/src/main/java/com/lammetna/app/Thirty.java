@@ -319,6 +319,7 @@ final class Thirty {
       return;
     }
     int w = score[0] > score[1] ? 0 : 1;
-    ui.finish("بطل تحدي 30: " + ps.get(w) + " 🏆", ps.get(0) + ": " + score[0] + "\n" + ps.get(1) + ": " + score[1], Collections.singletonList(ps.get(w)), () -> start(ps));
+    ui.champion(this::quit, ps, Collections.singletonList(ps.get(w)),
+        () -> ui.finish("بطل تحدي 30: " + ps.get(w) + " 🏆", ps.get(0) + ": " + score[0] + "\n" + ps.get(1) + ": " + score[1], Collections.singletonList(ps.get(w)), () -> start(ps)));
   }
 }

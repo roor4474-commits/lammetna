@@ -76,15 +76,20 @@ final class Extras {
   }
   private void over(List<String> ps, List<List<String>> t, int[] sc, int side, int winner, String what, String where) {
     sc[winner]++;
-    if (winner != side) ui.sound.win(); else ui.sound.bad();
-    ui.buzz(150);
-    if (sc[winner] >= 5) { ui.finish("فاز الفريق " + (winner == 0 ? "الأول" : "الثاني") + " 🏆", sc[0] + " — " + sc[1], t.get(winner), () -> mhaibes(ps)); return; }
-    ui.screen("💍 محيبس", this::quit);
-    ui.pop(ui.big(what));
-    ui.text("المحبس كان: " + where);
-    board(t, sc);
-    /* the team that finds the ring hides it next */
-    ui.wide("الجولة الجاية", true, () -> hide(ps, t, sc, winner));
+    List<String> h = hands(t.get(side));
+    int[] looks = new int[h.size()];
+    for (int i = 0; i < looks.length; i++) looks[i] = ui.faceOf(t.get(side).get(i / 2));
+    int ring = h.indexOf(where);
+    String owner = t.get(side).get(ring / 2), hand = ring % 2 == 0 ? "اليمين" : "اليسار";
+    Reveal.show(ui, this::quit, "المحبس چان وين؟", h, looks, ring, what + "\nالمحبس چان بإيد " + owner + " " + hand, winner != side, () -> {
+      if (sc[winner] >= 5) { ui.finish("فاز الفريق " + (winner == 0 ? "الأول" : "الثاني") + " 🏆", sc[0] + " — " + sc[1], t.get(winner), () -> mhaibes(ps)); return; }
+      ui.screen("💍 محيبس", this::quit);
+      ui.big(what);
+      ui.text("المحبس كان: " + where);
+      board(t, sc);
+      /* the team that finds the ring hides it next */
+      ui.wide("الجولة الجاية", true, () -> hide(ps, t, sc, winner));
+    });
   }
 
   /* ---------- truth or dare ---------- */
@@ -129,7 +134,11 @@ final class Extras {
     int top = Collections.max(tally.values());
     List<String> most = new ArrayList<>();
     for (String p : ps) if (tally.getOrDefault(p, 0) == top) most.add(p);
-    ui.sound.win(); ui.buzz(150);
+    int[] looks = new int[ps.size()];
+    for (int k = 0; k < looks.length; k++) looks[k] = ui.faceOf(ps.get(k));
+    Reveal.show(ui, this::quit, q, ps, looks, ps.indexOf(most.get(0)), String.join("، ", most) + " 😂", true, () -> likelyResult(ps, q, most, top));
+  }
+  private void likelyResult(List<String> ps, String q, List<String> most, int top) {
     ui.screen("👀 النتيجة", this::quit);
     ui.muted(q);
     ui.pop(ui.big(String.join("، ", most) + " 😂"));

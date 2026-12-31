@@ -154,7 +154,10 @@ final class Games {
       for (String p : ps) s.append(p).append(": ").append(role.get(p)).append('\n');
       List<String> winners = new ArrayList<>();
       for (String p : ps) if (role.get(p).equals(MAF) == w.equals("المافيا")) winners.add(p);
-      ui.finish("فازوا " + w + " 🏆", s.toString().trim(), winners, () -> mafia(ps));
+      List<String> mafia = new ArrayList<>();
+      for (String p : ps) if (role.get(p).equals(MAF)) mafia.add(p);
+      ui.unmask(Games.this::quit, "منو چان المافيا؟", "من المافيا 🔪", ps, mafia,
+          () -> ui.finish("فازوا " + w + " 🏆", s.toString().trim(), winners, () -> mafia(ps)));
     }
     void day() {
       ui.screen("🗣️ النقاش والتصويت", Games.this::quit);
@@ -166,12 +169,10 @@ final class Games {
         String who = alive.get(k);
         ui.ask("تطردون " + who + "؟", () -> {
           alive.remove(who);
-          ui.screen("انطرد", Games.this::quit);
-          ui.face(who, 120, -1);
-          ui.shake();
-          ui.big(who);
-          ui.text("كان " + role.get(who));
-          ui.wide("كمّلوا", true, () -> next(this::nightStart));
+          boolean guilty = role.get(who).equals(MAF);
+          List<String> cards = Arrays.asList(MAF, CIT, DOC, DET);
+          Reveal.show(ui, Games.this::quit, who + " چان...", cards, null, cards.indexOf(role.get(who)),
+              guilty ? "مسكتوا مافيا! 🎉" : "طردتوا " + role.get(who) + " 😬", guilty, () -> next(this::nightStart));
         });
       });
       ui.wide("بلا طرد", false, this::nightStart);
@@ -246,7 +247,8 @@ final class Games {
     if (spyWon) { ui.sound.bad(); ui.store.addStat("liar", spies); } else ui.sound.win();
     List<String> winners = new ArrayList<>(spyWon ? spies : ps);
     if (!spyWon) winners.removeAll(spies);
-    ui.finish(spyWon ? "فاز الجاسوس 🥷" : "انمسك الجاسوس 🎉", why + "\nالمكان: " + place + "\nالجاسوس: " + join(spies), winners, () -> spy(ps));
+    ui.unmask(this::quit, "منو الجاسوس؟", "هو الجاسوس 🥷", ps, spies,
+        () -> ui.finish(spyWon ? "فاز الجاسوس 🥷" : "انمسك الجاسوس 🎉", why + "\nالمكان: " + place + "\nالجاسوس: " + join(spies), winners, () -> spy(ps)));
   }
 
   /* ---------- bara al-salfa ---------- */
@@ -312,9 +314,11 @@ final class Games {
     List<String> opts = new ArrayList<>(others.subList(0, Math.min(7, others.size())));
     opts.add(word.text);
     List<String> mixed = Logic.shuffled(opts);
-    handoff(out, () -> {
+    ui.unmask(this::quit, "منو برة السالفة؟", "برة السالفة 🤷", ps, Collections.singletonList(out), () -> {
       ui.screen("شنو السالفة؟", this::quit);
-      ui.text(caught ? "انكشفت! بس عندك فرصة." : "ما انكشفت 😎 خمّن السالفة.");
+      ui.big(out);
+      ui.text(caught ? "انكشفت! بس عندك فرصة تخمن السالفة." : "ما صوّتوا عليك 😎 خمّن السالفة.");
+      ui.muted("الباقين لا تلمّحون 🤫");
       ui.grid(mixed, 2, null, k -> {
         boolean right = mixed.get(k).equals(word.text);
         if (right) add(sc, out, 1);
@@ -381,7 +385,15 @@ final class Games {
         List<String> winners = new ArrayList<>();
         int top = Collections.max(sc.values());
         for (int i = 0; i < order.size() && top > 0; i++) if (sc.get(teams ? tn[i % 2] : order.get(i)) == top) winners.add(order.get(i));
-        ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> charades(ps));
+        if (teams && !winners.isEmpty()) {
+          List<String> names = Arrays.asList(tn);
+          boolean draw = sc.get(tn[0]).equals(sc.get(tn[1]));
+          Reveal.show(ui, Games.this::quit, "منو الفريق الفايز؟", names, null, sc.get(tn[0]) >= sc.get(tn[1]) ? 0 : 1,
+              draw ? "تعادل 🤝" : "فاز " + tn[sc.get(tn[0]) > sc.get(tn[1]) ? 0 : 1] + " 🏆", true,
+              () -> ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> charades(ps)));
+          return;
+        }
+        ui.champion(Games.this::quit, ps, winners, () -> ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> charades(ps)));
       });
     }
     void play(String p) {
@@ -438,7 +450,7 @@ final class Games {
         List<String> winners = new ArrayList<>();
         int top = Collections.max(sc.values());
         for (String p : ps) if (top > 0 && sc.get(p) == top) winners.add(p);
-        ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> echo(ps));
+        ui.champion(Games.this::quit, ps, winners, () -> ui.finish("خلصت اللعبة 🏆", table(sc), winners, () -> echo(ps)));
       });
     }
     void encode() {
@@ -497,7 +509,8 @@ final class Games {
         ui.text(label + ": منو يريد؟");
         ui.grid(who, 2, null, i -> choose(who.get(i), label, new ArrayList<>()));
       }
-      ui.wide("اكشفوا 🔓", true, this::open);
+      ui.wide("اكشفوا 🔓", true, () -> Reveal.show(ui, Games.this::quit, "الكلمة السرية الأولى...", board, null, board.indexOf(secret.get(0)), secret.get(0), true,
+          () -> Reveal.show(ui, Games.this::quit, "والثانية...", board, null, board.indexOf(secret.get(1)), secret.get(1), true, this::open)));
       ui.wide("🚫 تلميح مخالف", false, () -> ui.ask("متفقين التلميح مخالف؟ ينقص المشفّر نقطة.", () -> { add(sc, enc, -1); round++; intro(); }));
     }
     void open() {

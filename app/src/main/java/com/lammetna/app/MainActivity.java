@@ -60,6 +60,9 @@ public class MainActivity extends Ui {
         "• بدورك نزّل قرص بعمود.\n• أول 4 على خط أفقي أو عمودي أو مائل يفوز.", bd::four));
     games.add(new Game("thirty", "تحدي 30", "⏱️", 2, 2, "تحديات", "متسابقين وحكم. خمس جولات.",
         "• الموبايل عند الحكم، وهو يقرر الصح والغلط.\n• اختاروا الأقسام: جغرافيا، تاريخ، كرة، دوري الأبطال، الريال وبرشلونة، أشياء منزلية، منوعات.\n• ماذا تعرف (3 أسئلة): بالدور، 3 سترايكات تخسر السؤال، وباص واحد بكل سؤال.\n• المزاد (3): تزايدون، ومن يگول الخصم «اشتغل» عندك 30 ثانية.\n• الجرس (10 أسئلة سريعة).\n• المستحيل (5 أسئلة صعبة).\n• التعويض (3 ألغاز، كل واحد بنقطتين).\n• السؤال = نقطة، والتعادل يحسمه سؤال.", thirty::start));
+    Guess guess = new Guess(this);
+    games.add(new Game("guess", "خمّن اللاعب", "⚽", 2, 12, "تحديات", "معلومات تنكشف وحدة وحدة، منو يعرف اللاعب أول؟",
+        "• تطلع معلومة عن لاعب كرة، والقيمة 4 نقاط.\n• كل معلومة زيادة تنقص نقطة.\n• اللي يعرفه يضغط اسمه ويختار من 8 أسماء.\n• الغلط يطلعك من هاي الجولة.\n• الأكثر نقاط يفوز.", guess::start));
     games.add(new Game("truth", "صراحة لو تحدي", "🔥", 2, 12, "تحديات", "بدرجتين: للأهل وللشباب.",
         "• بالدور، اختار صراحة أو تحدي.\n• اللي يرفض يفر عجلة العقوبات.", extras::truth));
     games.add(new Game("likely", "منو بينا؟", "👀", 3, 12, "تحديات", "الكل يصوت: منو أكثر واحد...؟",
@@ -70,6 +73,28 @@ public class MainActivity extends Ui {
         "• تحتاج 6 حتى تطلع حجرة.\n• الـ6 تنطيك رمية ثانية، وثلاث مرات ورا بعض يروح دورك.\n• إذا وگفت على حجرة خصم ترجعها للبيت، إلا بالمربعات الآمنة.\n• لازم رقم مضبوط حتى توصل.", ludo::start));
     solo = new Solo(this, snake, ludo, bd);
     splash();
+  }
+
+  /* builds up to the winner before the end screen; nothing to wait for when nobody won */
+  void champion(Runnable back, List<String> players, List<String> winners, Runnable then) {
+    if (winners.isEmpty()) { then.run(); return; }
+    int[] looks = new int[players.size()];
+    for (int i = 0; i < looks.length; i++) looks[i] = faceOf(players.get(i));
+    String caption = winners.size() == 1 ? "الفايز " + winners.get(0) + " 🏆" : "تعادل بالصدارة: " + String.join("، ", winners) + " 🤝";
+    Reveal.show(this, back, "منو الفايز؟", players, looks, players.indexOf(winners.get(0)), caption, true, then);
+  }
+  /* reveals hidden roles one after another: the mafia, the spies, the outsider */
+  void unmask(Runnable back, String question, String verdict, List<String> players, List<String> hidden, Runnable then) {
+    unmask(back, question, verdict, players, hidden, 0, then);
+  }
+  private void unmask(Runnable back, String question, String verdict, List<String> players, List<String> hidden, int k, Runnable then) {
+    if (k >= hidden.size()) { then.run(); return; }
+    List<String> suspects = new ArrayList<>(players);
+    suspects.removeAll(hidden.subList(0, k));
+    int[] looks = new int[suspects.size()];
+    for (int i = 0; i < looks.length; i++) looks[i] = faceOf(suspects.get(i));
+    Reveal.show(this, back, question, suspects, looks, suspects.indexOf(hidden.get(k)), hidden.get(k) + " " + verdict, false,
+        () -> unmask(back, question, verdict, players, hidden, k + 1, then));
   }
 
   @Override void finish(String title, String text, List<String> winners, Runnable again) {

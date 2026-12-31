@@ -189,10 +189,8 @@ final class Artist {
     for (String v : votes.values()) tally.merge(v, 1, Integer::sum);
     int top = Collections.max(tally.values());
     boolean caught = tally.getOrDefault(faker, 0) == top && Collections.frequency(tally.values(), top) == 1;
-    ui.screen("🔦 لحظة الحقيقة", games::quit);
-    ui.text("الرسام المزيف هو...");
-    ui.flipCard("🕶️", faker, caught ? "انكشف!" : "ما گدرتوا تكشفوه 😏", caught ? "#2f8a72" : "#8e2f3f");
-    ui.wide("كمّلوا", true, () -> { if (caught) lastChance(); else end(true, "ما انكشف المزيف."); });
+    ui.unmask(games::quit, "منو الرسام المزيف؟", caught ? "هو المزيف، وانكشف! 🕶️" : "هو المزيف، وما گدرتوا تكشفوه 😏", ps,
+        Collections.singletonList(faker), () -> { if (caught) lastChance(); else end(true, "ما انكشف المزيف."); });
   }
   private void lastChance() {
     List<String> others = new ArrayList<>();

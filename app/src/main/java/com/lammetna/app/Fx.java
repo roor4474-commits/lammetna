@@ -34,6 +34,7 @@ final class Fx extends View {
       case "act": return new String[]{"#b02a50", "🎭", "★", "👏"};
       case "echo": return new String[]{"#2167a8", "◌", "📡", "○"};
       case "thirty": return new String[]{"#c9a227", "★", "✦", "✦"};
+      case "guess": return new String[]{"#2e8b57", "⚽", "★", "·"};
       case "truth": return new String[]{"#d9532c", "🔥", "✦", "·"};
       case "likely": return new String[]{"#8a4bb0", "👀", "👆", "😂"};
       case "mhaibes": return new String[]{"#b8860b", "💍", "✨", "·"};
