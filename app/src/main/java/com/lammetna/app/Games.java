@@ -54,9 +54,10 @@ final class Games {
   private static void add(Map<String, Integer> m, String k, int v) { m.put(k, m.get(k) + v); }
 
   /* ---------- mafia ---------- */
-  void mafia(List<String> ps) { mafiaSetup(ps, ps.size() >= 10 ? 3 : ps.size() >= 7 ? 2 : 1); }
+  private static int usualMafia(int n) { return n >= 10 ? 3 : n >= 7 ? 2 : 1; }
+  void mafia(List<String> ps) { mafiaSetup(ps, usualMafia(ps.size())); }
   private void mafiaSetup(List<String> ps, int m) {
-    int max = Math.max(1, (ps.size() - 2) / 3);
+    int max = Math.max(usualMafia(ps.size()), (ps.size() - 2) / 3);
     ui.screen("🕵️ توزيع الأدوار", this::quit);
     ui.text("عدد المافيا");
     ui.big(String.valueOf(m));
@@ -229,12 +230,15 @@ final class Games {
   private void spyVote(List<String> ps, List<String> spies, List<String> left, String place) {
     ui.screen("🗳️ التصويت", this::quit);
     ui.text("اتفقوا: منو الجاسوس؟");
-    ui.grid(ps, 2, null, i -> {
-      String who = ps.get(i);
+    /* a spy who was already caught is off the list, so tapping him again can't hand the spies the game */
+    List<String> suspects = new ArrayList<>(ps);
+    for (String s : spies) if (!left.contains(s)) suspects.remove(s);
+    ui.grid(suspects, 2, null, i -> {
+      String who = suspects.get(i);
       ui.ask("متأكدين من " + who + "؟", () -> {
         if (!left.remove(who)) spyEnd(ps, spies, place, true, who + " بريء.");
         else if (left.isEmpty()) spyEnd(ps, spies, place, false, "كشفتوهم.");
-        else ui.toast("صح! بعد باقي جاسوس. صوّتوا مرة ثانية.");
+        else { ui.toast("صح! " + who + " جاسوس. بعد باقي واحد."); spyVote(ps, spies, left, place); }
       });
     });
   }
@@ -246,10 +250,14 @@ final class Games {
   }
 
   /* ---------- bara al-salfa ---------- */
+  private boolean hasWords(String cat) {
+    for (Store.Word w : ui.store.words()) if (w.cat.equals(cat)) return true;
+    return false;
+  }
   void outsider(List<String> ps) { outSetup(ps, zeros(ps)); }
   private void outSetup(List<String> ps, Map<String, Integer> sc) {
     List<Store.Cat> cats = ui.store.cats();
-    cats.removeIf(c -> c.id.equals("actions"));
+    cats.removeIf(c -> c.id.equals("actions") || !hasWords(c.id));
     List<String> names = new ArrayList<>();
     for (Store.Cat c : cats) names.add(c.icon + " " + c.name);
     ui.screen("🤷 اختار التصنيف", this::quit);
@@ -326,7 +334,7 @@ final class Games {
   void charades(List<String> ps) { actSetup(ps, 60, false, null); }
   private void actSetup(List<String> ps, int secs, boolean teams, String cat) {
     List<Store.Cat> cats = ui.store.cats();
-    cats.removeIf(c -> !c.tags.contains("mime"));
+    cats.removeIf(c -> !c.tags.contains("mime") || !hasWords(c.id));
     ui.screen("🎭 الإعداد", this::quit);
     ui.text("الوقت بالثواني");
     List<Integer> times = Arrays.asList(45, 60, 90);

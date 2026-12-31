@@ -18,6 +18,8 @@ final class Thirty {
   /* chosen sections; questions take turns between them */
   private final List<String> packs = new ArrayList<>();
   private int asked;
+  /* who gave each accepted answer of the current question, so undo hands the turn back to them */
+  private final List<Integer> by = new ArrayList<>();
 
   Thirty(MainActivity ui) { this.ui = ui; }
 
@@ -123,10 +125,10 @@ final class Thirty {
   /* ---------- 1: what do you know ---------- */
   private void round1(int q) {
     if (q >= 3) { intro("الجولة 2: المزاد 💰", "كل واحد يگول شكد يگدر يعدد، ويتزايدون لحد ما واحد يگول للثاني «اشتغل».\nوقدامه 30 ثانية يعددهن.", () -> round2(0)); return; }
-    if (q == 0) { intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0)); return; }
+    if (q == 0) { intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\nإذا خلصتوا كل الأجوبة، كل واحد ياخذ نقطة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0)); return; }
     ask1(q);
   }
-  private void ask1(int q) { list(q, q % 2, topic("t1"), new int[2], new boolean[]{true, true}, new ArrayList<>()); }
+  private void ask1(int q) { by.clear(); list(q, q % 2, topic("t1"), new int[2], new boolean[]{true, true}, new ArrayList<>()); }
   /* said holds the accepted answers, "" for one that was not on the list */
   private void list(int q, int turn, Lists.Topic topic, int[] strikes, boolean[] pass, List<String> said) {
     header("ماذا تعرف " + (q + 1) + " من 3");
@@ -142,13 +144,31 @@ final class Thirty {
       } else list(q, 1 - turn, topic, strikes, pass, said);
     });
     if (pass[turn]) ui.wide("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); });
-    ui.wide("✅ صح (مو بالقائمة)", false, () -> { said.add(""); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
-    if (!said.isEmpty()) ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, 1 - turn, topic, strikes, pass, said); });
+    ui.wide("✅ صح (مو بالقائمة)", false, () -> { said.add(""); by.add(turn); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
+    if (!said.isEmpty()) ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, by.remove(by.size() - 1), topic, strikes, pass, said); });
     else ui.wide("🔄 غيّر السؤال", false, () -> list(q, turn, topic("t1"), strikes, pass, said));
     answersHeader(topic);
     List<String> left = new ArrayList<>(Arrays.asList(topic.items));
     left.removeAll(said);
-    ui.grid(left, 3, null, i -> { said.add(left.get(i)); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
+    if (left.isEmpty()) ui.wide("🤝 خلصت الأجوبة: نقطة لكل واحد", true, () -> split(q));
+    ui.grid(left, 3, null, i -> {
+      said.add(left.get(i)); by.add(turn); ui.sound.tick();
+      /* every answer of a full list is taken: nobody can lose the question any more */
+      if (topic.complete && left.size() == 1) allSaid(q, 1 - turn, topic, strikes, pass, said);
+      else list(q, 1 - turn, topic, strikes, pass, said);
+    });
+  }
+  private void allSaid(int q, int turn, Lists.Topic topic, int[] strikes, boolean[] pass, List<String> said) {
+    header("ماذا تعرف " + (q + 1) + " من 3");
+    ui.pop(ui.big("خلصتوا كل الأجوبة 👏"));
+    ui.text("كل واحد ياخذ نقطة.");
+    ui.wide("✅ تمام، نقطة لكل واحد", true, () -> split(q));
+    ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, by.remove(by.size() - 1), topic, strikes, pass, said); });
+  }
+  private void split(int q) {
+    point(0, 1);
+    point(1, 1);
+    round1(q + 1);
   }
   private static String marks(int n) { return n == 0 ? "○○○" : n == 1 ? "❌○○" : n == 2 ? "❌❌○" : "❌❌❌"; }
 
