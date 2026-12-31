@@ -62,11 +62,13 @@ final class Thirty {
     ui.text("الموبايل عند الحكم. هو اللي يقرا ويقرر الصح والغلط.");
     ui.wide("اختاروا الأقسام", true, this::choose);
   }
-  private void header(String title) {
+  private Versus header(String title) {
     ui.screen(title, this::quit);
-    TextView t = ui.card(ps.get(0) + "  " + score[0] + "   —   " + score[1] + "  " + ps.get(1));
-    t.setGravity(17);
-    t.setTextSize(21);
+    Versus v = new Versus(ui, ps, score);
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = ui.dp(10);
+    ui.page.addView(v, p);
+    return v;
   }
   private void intro(String title, String body, Runnable go) {
     header("تحدي 30");
@@ -131,22 +133,24 @@ final class Thirty {
   private void ask1(int q) { by.clear(); list(q, q % 2, topic("t1"), new int[2], new boolean[]{true, true}, new ArrayList<>()); }
   /* said holds the accepted answers, "" for one that was not on the list */
   private void list(int q, int turn, Lists.Topic topic, int[] strikes, boolean[] pass, List<String> said) {
-    header("ماذا تعرف " + (q + 1) + " من 3");
-    ui.big("عدّد: " + topic.title);
-    ui.text("الدور على " + ps.get(turn) + "   ·   انعدّت " + said.size());
-    for (int i = 0; i < 2; i++) ui.muted(ps.get(i) + ": " + marks(strikes[i]) + (pass[i] ? "   باص متوفر" : "   الباص خلص"));
-    ui.wide("❌ سترايك", true, () -> {
+    header("ماذا تعرف " + (q + 1) + " من 3").round(turn, strikes, pass);
+    ui.question("عدّد: " + topic.title);
+    ui.muted("انعدّت " + said.size());
+    LinearLayout controls = ui.row();
+    controls.addView(ui.button("❌ سترايك", true, () -> {
       strikes[turn]++;
       ui.sound.bad(); ui.buzz(150);
       if (strikes[turn] >= 3) {
         point(1 - turn, 1);
         intro(ps.get(1 - turn) + " أخذ السؤال 👏", ps.get(turn) + " صارله ثلاث سترايكات.", () -> round1(q + 1));
       } else list(q, 1 - turn, topic, strikes, pass, said);
-    });
-    if (pass[turn]) ui.wide("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); });
-    ui.wide("✅ صح (مو بالقائمة)", false, () -> { said.add(""); by.add(turn); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
-    if (!said.isEmpty()) ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, by.remove(by.size() - 1), topic, strikes, pass, said); });
-    else ui.wide("🔄 غيّر السؤال", false, () -> list(q, turn, topic("t1"), strikes, pass, said));
+    }), new LinearLayout.LayoutParams(0, -2, 1));
+    if (pass[turn]) {
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+      lp.setMarginStart(ui.dp(8));
+      controls.addView(ui.button("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); }), lp);
+    }
+    ui.page.addView(controls, new LinearLayout.LayoutParams(-1, -2));
     answersHeader(topic);
     List<String> left = new ArrayList<>(Arrays.asList(topic.items));
     left.removeAll(said);
@@ -157,6 +161,9 @@ final class Thirty {
       if (topic.complete && left.size() == 1) allSaid(q, 1 - turn, topic, strikes, pass, said);
       else list(q, 1 - turn, topic, strikes, pass, said);
     });
+    ui.wide("✅ صح (مو بالقائمة)", false, () -> { said.add(""); by.add(turn); ui.sound.tick(); list(q, 1 - turn, topic, strikes, pass, said); });
+    if (!said.isEmpty()) ui.wide("↩️ رجّع آخر جواب", false, () -> { said.remove(said.size() - 1); list(q, by.remove(by.size() - 1), topic, strikes, pass, said); });
+    else ui.wide("🔄 غيّر السؤال", false, () -> list(q, turn, topic("t1"), strikes, pass, said));
   }
   private void allSaid(int q, int turn, Lists.Topic topic, int[] strikes, boolean[] pass, List<String> said) {
     header("ماذا تعرف " + (q + 1) + " من 3");
@@ -170,7 +177,6 @@ final class Thirty {
     point(1, 1);
     round1(q + 1);
   }
-  private static String marks(int n) { return n == 0 ? "○○○" : n == 1 ? "❌○○" : n == 2 ? "❌❌○" : "❌❌❌"; }
 
   /* ---------- 2: auction ---------- */
   private void round2(int q) {
@@ -178,8 +184,8 @@ final class Thirty {
     bid(q, topic("t2"), 0, -1);
   }
   private void bid(int q, Lists.Topic topic, int amount, int leader) {
-    header("المزاد " + (q + 1) + " من 3");
-    ui.big(topic.title);
+    header("المزاد " + (q + 1) + " من 3").bid(leader, amount);
+    ui.question(topic.title);
     ui.text(leader < 0 ? "منو يبدي المزايدة؟" : ps.get(leader) + " يگول: أعدد " + amount);
     ui.grid(Arrays.asList(ps.get(0) + "  +1", ps.get(1) + "  +1"), 2, null, i -> {
       if (topic.complete && amount >= topic.items.length) { ui.toast("الأجوبة كلها " + topic.items.length + " بس."); return; }
@@ -194,13 +200,15 @@ final class Thirty {
     ui.card(String.join("، ", topic.items));
   }
   private void ready(int q, Lists.Topic topic, int need, int who) {
-    header("جاهز؟");
+    header("جاهز؟").bid(who, need);
     ui.big(ps.get(who));
-    ui.text("لازم يعدد " + need + " من: " + topic.title + "\nخلال 30 ثانية");
+    ui.question("عدّد " + need + " من: " + topic.title);
+    ui.muted("خلال 30 ثانية");
     ui.wide("⏱️ ابدأ الوقت", true, () -> counting(q, topic, need, who));
   }
   private void counting(int q, Lists.Topic topic, int need, int who) {
-    header("عدّد: " + topic.title);
+    header("المزاد").bid(who, need);
+    ui.question("عدّد: " + topic.title);
     TextView clock = ui.big("");
     TextView count = ui.big("0 من " + need);
     Set<Integer> marked = new HashSet<>();
@@ -244,7 +252,7 @@ final class Thirty {
   private void ask(boolean hard, String title, Runnable after) {
     String[] parts = draw(hard ? "t4" : "t3", Packs.bank(nextPack(), hard ? 1 : 0)).split("\\|");
     header(title);
-    ui.big(parts[0]);
+    ui.question(parts[0]);
     ui.card("الجواب (للحكم فقط): " + parts[1]);
     ui.wide("🔔 وضع الجرس: حطوا الموبايل بالنص", true, () -> buzzer(parts, after));
     ui.muted("أو اختار بإيدك منو جاوب صح أول:");
@@ -289,8 +297,7 @@ final class Thirty {
   }
   private void judge(int who, String[] parts, Runnable after, boolean secondChance) {
     header(secondChance ? "🔔 " + ps.get(who) + " دگ أول" : "الفرصة إلى " + ps.get(who));
-    ui.face(ps.get(who), 120);
-    ui.big(parts[0]);
+    ui.question(parts[0]);
     ui.card("الجواب (للحكم فقط): " + parts[1]);
     ui.wide("✅ صح", true, () -> { point(who, 1); after.run(); });
     ui.wide(secondChance ? "❌ غلط، الفرصة للثاني" : "❌ غلط، محد ياخذها", false, () -> {

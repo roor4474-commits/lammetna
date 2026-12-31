@@ -295,13 +295,8 @@ public class MainActivity extends Ui {
   }
   private void intro(Game g, List<String> chosen) {
     final List<String> sel = chosen != null ? chosen : new ArrayList<>(store.players.subList(0, Math.min(g.max, store.players.size())));
+    scene = g.id;
     screen(g.name, this::home);
-    View art = new View(this) {
-      final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .3f)); }
-      @Override protected void onDraw(android.graphics.Canvas c) { float side = getWidth() * .25f; Art.tile(c, p, g.id, (getWidth() - side) / 2, getWidth() * .02f, side); }
-    };
-    page.addView(art, new LinearLayout.LayoutParams(-1, -2));
     muted(g.about);
     card(g.rules);
     text("منو يلعب؟ (" + g.min + " إلى " + g.max + ")");

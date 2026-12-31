@@ -109,7 +109,7 @@ final class Extras {
   }
   private void truthCard(List<String> ps, boolean youth, int n, String text) {
     ui.screen("🔥 " + ps.get(n % ps.size()), this::quit);
-    ui.pop(ui.big(text));
+    ui.pop(ui.question(text));
     ui.wide("✅ سوّاها، التالي", true, () -> truthTurn(ps, youth, n + 1));
     ui.wide("🎡 رفض؟ عجلة العقوبات", false, () -> wheel(() -> truthTurn(ps, youth, n + 1)));
   }
@@ -119,7 +119,7 @@ final class Extras {
   private void likelyRound(List<String> ps) {
     String q = "منو بينا أكثر واحد " + draw("lk", Bank.LIKELY);
     ui.screen("👀 منو بينا؟", this::quit);
-    ui.big(q);
+    ui.question(q);
     ui.muted("كل واحد يصوت بالسر");
     ui.wide("ابدأوا التصويت", true, () -> vote(ps, q, 0, new HashMap<>()));
     ui.wide("🔄 سؤال ثاني", false, () -> likelyRound(ps));

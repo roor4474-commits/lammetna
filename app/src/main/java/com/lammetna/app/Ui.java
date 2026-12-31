@@ -129,21 +129,73 @@ abstract class Ui extends Activity {
     getWindow().setNavigationBarColor(color(BG));
     boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan", "royal").contains(theme());
     getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-    if (title != null) {
-      LinearLayout head = row();
-      if (onBack != null) head.addView(button("➜", false, onBack), new LinearLayout.LayoutParams(dp(56), dp(48)));
-      TextView t = label(title, 21, color(TEXT));
-      t.setTypeface(Typeface.DEFAULT_BOLD);
-      t.setPadding(dp(10), 0, dp(10), 0);
-      head.addView(t);
-      page.addView(head);
+    if (title != null) header(title, onBack);
+  }
+  /* the colour of the game being played */
+  int tone() { return Art.has(scene) ? Art.tint(scene) : color(ACCENT); }
+  GradientDrawable gradient(int colour, int radius) {
+    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Draw.mix(colour, 0xffffff, .22f), Draw.mix(colour, 0, .14f)});
+    g.setCornerRadius(dp(radius));
+    return g;
+  }
+  /* a banner in the game's colour with its drawing */
+  private void header(String title, Runnable onBack) {
+    LinearLayout head = row();
+    head.setBackground(gradient(tone(), 24));
+    head.setElevation(dp(4));
+    head.setPadding(dp(8), dp(8), dp(8), dp(8));
+    if (onBack != null) {
+      Button b = button("➜", false, onBack);
+      b.setBackground(round(0x33ffffff, 16));
+      b.setTextColor(Color.WHITE);
+      b.setElevation(0);
+      head.addView(b, new LinearLayout.LayoutParams(dp(52), dp(48)));
     }
+    /* the emoji some titles start with is replaced by the drawing */
+    TextView t = label(title.replaceFirst("^[^\\p{L}\\p{N}]+", ""), 21, Color.WHITE);
+    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setPadding(dp(12), 0, dp(12), 0);
+    t.setMinHeight(dp(48));
+    t.setGravity(Gravity.CENTER_VERTICAL);
+    head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+    if (Art.has(scene)) {
+      final String id = scene;
+      head.addView(new View(this) {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        @Override protected void onDraw(android.graphics.Canvas c) {
+          Art.glyph(c, p, id, getWidth() / 100f, tone());
+        }
+      }, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    }
+    page.addView(head, new LinearLayout.LayoutParams(-1, -2));
+  }
+  private GradientDrawable round(int fill, int radius) {
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(fill);
+    g.setCornerRadius(dp(radius));
+    return g;
+  }
+  /* a question in its own box, so it never gets lost among the buttons */
+  TextView question(String s) {
+    TextView t = label(s, 23, color(TEXT));
+    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setGravity(Gravity.CENTER);
+    t.setLineSpacing(0, 1.2f);
+    GradientDrawable g = round(color(CARD), 26);
+    g.setStroke(dp(3), tone());
+    t.setBackground(g);
+    t.setElevation(dp(3));
+    t.setPadding(dp(18), dp(24), dp(18), dp(24));
+    LinearLayout.LayoutParams p = gap();
+    p.topMargin = dp(14);
+    page.addView(t, p);
+    return t;
   }
   GradientDrawable shape(int fill) {
     GradientDrawable g = new GradientDrawable();
     g.setColor(fill);
-    g.setCornerRadius(dp(18));
-    g.setStroke(dp(1), (color(MUTED) & 0x00ffffff) | 0x2e000000);
+    g.setCornerRadius(dp(22));
+    g.setStroke(dp(1), (color(MUTED) & 0x00ffffff) | 0x22000000);
     return g;
   }
   LinearLayout row() {
@@ -174,6 +226,7 @@ abstract class Ui extends Activity {
     t.setBackground(shape(color(CARD)));
     t.setPadding(dp(16), dp(14), dp(16), dp(14));
     t.setLineSpacing(0, 1.25f);
+    t.setElevation(dp(2));
     page.addView(t, gap());
     return t;
   }
@@ -189,10 +242,11 @@ abstract class Ui extends Activity {
     b.setTextSize(16);
     b.setSoundEffectsEnabled(false);
     b.setStateListAnimator(null);
-    b.setMinHeight(dp(48));
+    b.setMinHeight(dp(56));
+    b.setElevation(dp(2));
     b.setPadding(dp(6), dp(8), dp(6), dp(8));
-    b.setBackground(shape(color(selected ? ACCENT : CARD)));
-    b.setTextColor(color(selected ? ON : TEXT));
+    b.setBackground(selected ? gradient(tone(), 22) : shape(color(CARD)));
+    b.setTextColor(selected ? Color.WHITE : color(TEXT));
     b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     /* gives way a little under the finger */
     b.setOnTouchListener((v, e) -> {
@@ -219,7 +273,11 @@ abstract class Ui extends Activity {
       LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
       p.setMarginStart(dp(4));
       p.setMarginEnd(dp(4));
-      Button b = button(items.get(i), selected != null && selected.contains(i), () -> onClick.accept(k));
+      boolean on = selected != null && selected.contains(i);
+      String item = items.get(i), who = item.replaceFirst("^[✋🔔] ", "");
+      Button b = store.players.contains(who) || who.equals(BOT)
+          ? dress(new Seat(this, who, faceOf(who), on), item, on, () -> onClick.accept(k))
+          : button(item, on, () -> onClick.accept(k));
       r.addView(b, p);
       made.add(b);
     }
