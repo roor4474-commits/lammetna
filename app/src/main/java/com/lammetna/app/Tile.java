@@ -67,7 +67,7 @@ final class Tile extends Button {
       float all = p.measureText(label) + (icon == null ? 0 : size + ui.dp(8));
       float left = (w - all) / 2;
       if (icon != null) Pic.draw(ui, c, icon, left + all - size / 2, mid, size);
-      c.drawText(label, left + p.measureText(label) / 2, mid + ui.dp(7), p);
+      c.drawText("\u200F" + label, left + p.measureText(label) / 2, mid + ui.dp(7), p);
     }
   }
 }
