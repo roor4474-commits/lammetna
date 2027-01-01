@@ -131,7 +131,7 @@ abstract class Ui extends Activity {
     bar.setPadding(dp(4), dp(6), dp(4), dp(6));
     for (int i = 0; i < items.length; i++) {
       Button b = button(items[i], false, go[i]);
-      b.setText(items[i]);
+      b.setText(items[i].replaceFirst(" ", "\n"));
       b.setTextSize(11);
       b.setPadding(0, 0, 0, 0);
       b.setBackground(round(0, 14));
@@ -175,7 +175,7 @@ abstract class Ui extends Activity {
     t.setGravity(Gravity.CENTER);
     head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     if (onBack != null) {
-      Button b = button("›", false, onBack);
+      Button b = button("‹", false, onBack);
       b.setTextSize(32);
       b.setPadding(0, 0, 0, dp(6));
       b.setBackground(round(0x22ffffff, 16));
@@ -274,6 +274,8 @@ abstract class Ui extends Activity {
   TextView muted(String s) { return centered(s, 14, color(MUTED)); }
   TextView big(String s) { TextView t = centered(s, 30, color(TEXT)); t.setTypeface(Typeface.DEFAULT_BOLD); return t; }
   TextView card(String s) {
+    ScoreRows rows = ScoreRows.of(this, s);
+    if (rows != null) { page.addView(rows, gap()); return rows; }
     TextView t = label(s, 16, color(TEXT));
     t.setBackground(shape(color(CARD)));
     t.setPadding(dp(16), dp(14), dp(16), dp(14));

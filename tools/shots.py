@@ -8,7 +8,7 @@ log, taken = [], []
 def adb(*a):
     return subprocess.run(['adb', *a], capture_output=True).stdout
 
-def find(text):
+def find(text, bar=False):
     adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
     try:
         root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/u.xml'))
@@ -17,7 +17,7 @@ def find(text):
     for n in root.iter('node'):
         if text in n.get('text', ''):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-            if y2 - y1 > 8:
+            if y2 - y1 > 8 and (y1 + y2) // 2 < 1960:
                 return (x1 + x2) // 2, (y1 + y2) // 2
 
 def tap(text, wait=1.5):
@@ -61,11 +61,11 @@ home(); shot('04-home')
 adb('shell', 'input', 'swipe', '500', '1700', '500', '500', '400'); time.sleep(1); shot('05-home-more')
 
 home(); tap('تحدي 30'); shot('06-intro'); tap('يلا', 3); shot('07-versus')
-tap('اختاروا الأقسام'); tap('يلا نبدي'); tap('يلا'); shot('08-what-you-know')
+tap('اختاروا الأقسام'); tap('اختار الكل'); tap('يلا نبدي'); tap('يلا'); shot('08-what-you-know')
 tap('سترايك'); shot('09-strike')
 
-home(); tap('وجه لوجه'); tap('يلا', 3); tap('من اللاعبين'); shot('10-duel')
-home(); tap('لعبة التوقيت'); tap('يلا', 3); tap('خمّن'); shot('11-timing'); tap('يلا'); shot('12-timing-next')
+home(); tap('وجه لوجه'); tap('يلا', 3); tap('من لاعبين التطبيق'); shot('10-duel')
+home(); tap('لعبة التوقيت'); tap('يلا', 3); tap('خمّن'); shot('11-timing'); tap('شغّل'); time.sleep(2); shot('12-timing-next')
 home(); tap('المافيا'); shot('13-mafia-intro'); tap('يلا', 3); shot('14-mafia')
 
 # two contact sheets are enough to review everything

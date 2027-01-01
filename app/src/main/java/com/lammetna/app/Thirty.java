@@ -42,15 +42,15 @@ final class Thirty {
         float w = getWidth(), t = Math.min(1f, (System.currentTimeMillis() - begin) / 700f), slide = (1 - t) * (1 - t) * w;
         p.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < 2; i++) {
-          float x = w * (i == 0 ? .76f : .24f) + (i == 0 ? slide : -slide);
-          Face.draw(c, p, x, w * .42f, w * .19f, ui.store.face(ps.get(i)));
+          float x = w * (i == 0 ? .79f : .21f) + (i == 0 ? slide : -slide);
+          Face.draw(c, p, x, w * .42f, w * .17f, ui.store.face(ps.get(i)));
           p.setStyle(Paint.Style.FILL);
           p.setColor(ui.color(Ui.TEXT));
           p.setTextSize(w * .07f);
           c.drawText(ps.get(i), x, w * .7f, p);
         }
         p.setColor(Color.parseColor("#e5484d"));
-        p.setTextSize(w * (.14f + .2f * (1 - t)));
+        p.setTextSize(w * (.11f + .2f * (1 - t)));
         c.drawText("VS", w / 2, w * .47f, p);
         p.setColor(ui.color(Ui.ACCENT));
         p.setTextSize(w * .11f);
