@@ -8,7 +8,7 @@ log, taken = [], []
 def adb(*a):
     return subprocess.run(['adb', *a], capture_output=True).stdout
 
-def find(text):
+def find(text, mode='in'):
     adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
     try:
         root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/u.xml'))
@@ -16,11 +16,25 @@ def find(text):
         return None
     bar = any('بطل اللمة' in n.get('text', '') for n in root.iter('node'))
     for n in root.iter('node'):
-        if text in n.get('text', ''):
+        t = n.get('text', '').strip()
+        if (t == text if mode == 'exact' else t.endswith(text) if mode == 'end' else text in t):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
             limit = 1960 if bar else 2200
             if y2 - y1 > 8 and (y1 + y2) // 2 < limit:
                 return (x1 + x2) // 2, (y1 + y2) // 2
+
+def press(at, wait=.8):
+    adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
+    time.sleep(wait)
+
+def seek(text, mode='in'):
+    """like find, but looks down and then back up the page first"""
+    for swipe in (None, ('1700', '700'), ('1700', '700'), ('600', '2000')):
+        if swipe:
+            adb('shell', 'input', 'swipe', '500', swipe[0], '500', swipe[1], '300'); time.sleep(.8)
+        at = find(text, mode)
+        if at:
+            return at
 
 def tap(text, wait=1.5):
     for attempt in range(6):
@@ -71,22 +85,38 @@ tap('سترايك'); tap('باص'); shot('10-strike')
 for i in range(3): tap('سترايك', .8)
 for i in range(3): tap('سترايك', .8)
 shot('11-taken')
-# finish round one: strike until a result card shows, then go on, until the auction opens
-def top():
-    adb('shell', 'input', 'swipe', '500', '600', '500', '2000', '150'); time.sleep(.8)
-for step in range(24):
+# finish round one: "يلا" first, the result card also says "سترايكات"
+for step in range(40):
     if find('+1'): break
-    at = find('سترايك')
-    if at:
-        adb('shell', 'input', 'tap', str(at[0]), str(at[1])); time.sleep(.8)
-    elif not tap('يلا', 1):
-        top()
+    at = find('يلا', 'exact') or find('سترايك', 'end')
+    if at: press(at)
+    else: top()
 tap('+1'); shot('12-auction'); tap('اشتغل'); shot('13-ready'); tap('ابدأ الوقت'); shot('14-counting')
+time.sleep(32); shot('15-time-up')
 for step in range(30):
     if find('وضع الجرس'): break
-    top(); tap('يلا', 2)
-shot('15-bell'); tap('وضع الجرس'); shot('16-buzzer')
-home(); tap('وجه لوجه'); tap('يلا', 3); shot('17-duel')
+    at = find('يلا', 'exact')
+    if at: press(at)
+    elif find('ابدأ الوقت'): press(find('ابدأ الوقت'), 33)
+    else:
+        at = seek('اشتغل') or seek('+1')
+        if at: press(at)
+        else: top()
+shot('16-bell'); tap('وضع الجرس'); shot('17-buzzer')
+press((540, 1700), 1.5); shot('18-judge')
+tap('✅ صح')
+for step in range(40):
+    if find('المعلومة'): break
+    at = find('يلا', 'exact') or seek('محد عرف')
+    if at: press(at)
+    else: top()
+shot('19-riddle')
+for step in range(5):
+    at = seek('محد عرف')
+    if not at: break
+    press(at, 2)
+shot('20-champion')
+home(); tap('وجه لوجه'); tap('يلا', 3); shot('21-duel')
 
 # two contact sheets are enough to review everything
 for i in range(0, len(taken), 8):
