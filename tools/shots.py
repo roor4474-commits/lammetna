@@ -85,6 +85,9 @@ tap('سترايك'); tap('باص'); shot('10-strike')
 for i in range(3): tap('سترايك', .8)
 for i in range(3): tap('سترايك', .8)
 shot('11-taken')
+def top():
+    adb('shell', 'input', 'swipe', '500', '600', '500', '2000', '150'); time.sleep(.8)
+
 # finish round one: "يلا" first, the result card also says "سترايكات"
 for step in range(40):
     if find('+1'): break
