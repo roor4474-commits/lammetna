@@ -18,6 +18,7 @@ final class Logo extends View {
   }
   private void fill(int colour) { p.setStyle(Paint.Style.FILL); p.setColor(colour); }
   @Override protected void onDraw(Canvas c) {
+    p.setTypeface(Pic.bold(ui));
     float u = getWidth() / 100f;
     int ink = ui.color(Ui.TEXT), sand = (ui.color(Ui.MUTED) & 0x00ffffff) | 0x30000000;
     /* skyline and palms */
@@ -45,7 +46,7 @@ final class Logo extends View {
     fill(0xfff2b01e);
     c.drawPath(k, p);
     p.setTextAlign(Paint.Align.CENTER);
-    p.setTypeface(Typeface.DEFAULT_BOLD);
+    p.setTypeface(Pic.bold(ui));
     p.setTextSize(23 * u);
     fill(Theme.dark(ui.theme()) ? ui.color(Ui.HEADTEXT) : ui.color(Ui.HEAD));
     c.drawText("جمعتنا", 50 * u, 70 * u, p);

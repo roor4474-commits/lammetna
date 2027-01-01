@@ -51,6 +51,7 @@ abstract class Ui extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    Face.context = this;
     store = new Store(this);
     sound = new Sound(store);
     voice = new Voice(this);
@@ -170,7 +171,7 @@ abstract class Ui extends Activity {
     /* the emoji some titles start with is replaced by the drawing */
     TextView t = label(title.replaceFirst("^[^\\p{L}\\p{N}]+", ""), 22, color(title.equals("جمعتنا") ? HEADTEXT : ON));
     if (title.equals("جمعتنا")) { t.setText("👑 جمعتنا"); t.setTextSize(27); }
-    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setTypeface(Pic.bold(this));
     t.setMinHeight(dp(48));
     t.setGravity(Gravity.CENTER);
     head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -199,7 +200,7 @@ abstract class Ui extends Activity {
   /* a question in its own box, so it never gets lost among the buttons */
   TextView question(String s) {
     TextView t = label(s, 22, Color.WHITE);
-    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setTypeface(Pic.bold(this));
     t.setGravity(Gravity.CENTER);
     t.setLineSpacing(0, 1.2f);
     GradientDrawable g = round(color(SLATE), 22);
@@ -215,7 +216,7 @@ abstract class Ui extends Activity {
   /* the shared timer: a dark dial with a gold ring; countdown() writes into it */
   TextView timer() {
     TextView t = label("", 28, Color.WHITE);
-    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setTypeface(Pic.bold(this));
     t.setGravity(Gravity.CENTER);
     GradientDrawable g = round(color(SLATE), 60);
     g.setStroke(dp(7), 0xfff2b92e);
@@ -261,6 +262,7 @@ abstract class Ui extends Activity {
     t.setText(s);
     t.setTextSize(size);
     t.setTextColor(colour);
+    t.setTypeface(Pic.regular(this));
     return t;
   }
   private TextView centered(String s, int size, int colour) {
@@ -272,7 +274,7 @@ abstract class Ui extends Activity {
   }
   TextView text(String s) { return centered(s, 16, color(TEXT)); }
   TextView muted(String s) { return centered(s, 14, color(MUTED)); }
-  TextView big(String s) { TextView t = centered(s, 30, color(TEXT)); t.setTypeface(Typeface.DEFAULT_BOLD); return t; }
+  TextView big(String s) { TextView t = centered(s, 30, color(TEXT)); t.setTypeface(Pic.bold(this)); return t; }
   TextView card(String s) {
     ScoreRows rows = ScoreRows.of(this, s);
     if (rows != null) { page.addView(rows, gap()); return rows; }
@@ -300,9 +302,10 @@ abstract class Ui extends Activity {
     b.setElevation(dp(2));
     b.setPadding(dp(6), dp(8), dp(6), dp(8));
     int role = role(s, selected);
-    b.setBackground(role == CARD ? shape(color(CARD)) : gradient(color(role), 22));
+    b.setBackground(new Glossy(color(role), dp(20), dp(4)));
     b.setTextColor(role == CARD ? color(TEXT) : Color.WHITE);
-    b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    b.setTypeface(Pic.bold(this));
+    b.setIncludeFontPadding(false);
     /* gives way a little under the finger */
     b.setOnTouchListener((v, e) -> {
       int a = e.getActionMasked();
@@ -394,7 +397,7 @@ abstract class Ui extends Activity {
       if (part[0].isEmpty()) continue;
       TextView t = label(part[0], Integer.parseInt(part[1]), Color.WHITE);
       t.setGravity(Gravity.CENTER);
-      if (part[1].equals("30")) t.setTypeface(Typeface.DEFAULT_BOLD);
+      if (part[1].equals("30")) t.setTypeface(Pic.bold(this));
       card.addView(t, new LinearLayout.LayoutParams(-1, -2));
     }
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);

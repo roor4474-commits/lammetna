@@ -62,19 +62,29 @@ shot('03-players')
 home(); shot('04-home')
 adb('shell', 'input', 'swipe', '500', '1700', '500', '500', '400'); time.sleep(1); shot('05-home-more')
 
-home(); tap('تحدي 30'); shot('06-intro'); tap('يلا', 3); shot('07-versus')
-tap('اختاروا الأقسام'); tap('اختار الكل'); tap('يلا نبدي'); tap('يلا'); shot('08-what-you-know')
-tap('سترايك'); shot('09-strike')
-
-home(); tap('وجه لوجه'); tap('يلا', 3); tap('من لاعبين التطبيق'); shot('10-duel')
-home(); tap('لعبة التوقيت'); tap('يلا', 3); tap('خمّن'); shot('11-timing'); tap('شغّل'); time.sleep(2); shot('12-timing-next')
-home(); tap('المافيا'); shot('13-mafia-intro'); tap('يلا', 3); shot('14-mafia')
+home(); tap('تحدي 30'); tap('يلا', 3); shot('06-versus')
+tap('اختاروا الأقسام'); tap('اختار الكل'); shot('07-sections')
+tap('يلا نبدي'); shot('08-round-intro'); tap('يلا'); shot('09-what-you-know')
+tap('سترايك'); tap('باص'); shot('10-strike')
+for i in range(3): tap('سترايك', .8)
+for i in range(3): tap('سترايك', .8)
+shot('11-taken')
+# finish round one, then the auction and the bell
+for step in range(30):
+    if find('+1'): break
+    if not tap('سترايك', .6): tap('يلا', .8)
+tap('+1'); shot('12-auction'); tap('اشتغل'); shot('13-ready'); tap('ابدأ الوقت'); shot('14-counting')
+for step in range(40):
+    if find('وضع الجرس'): break
+    tap('يلا', 2)
+shot('15-bell'); tap('وضع الجرس'); shot('16-buzzer')
+home(); tap('وجه لوجه'); tap('يلا', 3); shot('17-duel')
 
 # two contact sheets are enough to review everything
-for i in range(0, len(taken), 7):
-    images = [Image.open(p).convert('RGB').resize((360, 780)) for p in taken[i:i + 7]]
+for i in range(0, len(taken), 8):
+    images = [Image.open(p).convert('RGB').resize((360, 780)) for p in taken[i:i + 8]]
     sheet = Image.new('RGB', (1440, 1560), 'gray')
     for k, im in enumerate(images):
         sheet.paste(im, ((k % 4) * 360, (k // 4) * 780))
-    sheet.save(f'shots/sheet{i // 7 + 1}.jpg', quality=82)
+    sheet.save(f'shots/sheet{i // 8 + 1}.jpg', quality=82)
 open('shots/log.txt', 'w').write('\n'.join(log) + '\n')

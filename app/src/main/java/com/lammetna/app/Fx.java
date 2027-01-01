@@ -85,7 +85,6 @@ final class Fx extends View {
     switch (scene) {
       case "mafia": city(c); break;
       case "spy": dossier(c, colour); break;
-      case "thirty": studio(c, colour); break;
       case "snake": jungle(c); break;
       case "truth": flames(c); break;
       case "ludo": case "dots": case "four": checkers(c, colour); break;

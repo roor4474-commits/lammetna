@@ -21,6 +21,7 @@ final class Card extends Button {
     setMeasuredDimension(width, Math.round(width * (small ? 1.05f : 1.12f)));
   }
   @Override protected void onDraw(Canvas c) {
+    p.setTypeface(Pic.bold(ui));
     float w = getWidth(), u = w / 100f;
     float side = (small ? 56 : 52) * u;
     Art.tile(c, p, id, (w - side) / 2, (small ? 9 : 10) * u, side);

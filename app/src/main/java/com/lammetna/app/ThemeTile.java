@@ -18,6 +18,7 @@ final class ThemeTile extends Button {
   }
   private void fill(String colour) { p.setStyle(Paint.Style.FILL); p.setColor(Color.parseColor(colour)); }
   @Override protected void onDraw(Canvas c) {
+    p.setTypeface(Pic.bold(ui));
     float w = getWidth(), h = getHeight(), u = w / 100f;
     fill(t[Ui.BG]);
     c.drawRoundRect(0, 0, w, h, 14 * u, 14 * u, p);

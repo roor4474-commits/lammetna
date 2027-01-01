@@ -30,6 +30,7 @@ final class ScoreRows extends TextView {
     setMeasuredDimension(MeasureSpec.getSize(w), ui.dp(52) * names.length);
   }
   @Override protected void onDraw(Canvas c) {
+    p.setTypeface(Pic.bold(ui));
     float w = getWidth(), row = ui.dp(52), r = row * .38f;
     for (int i = 0; i < names.length; i++) {
       float mid = row * i + row / 2;

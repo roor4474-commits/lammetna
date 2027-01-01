@@ -1,0 +1,2 @@
+Icons and characters: Fluent Emoji (c) Microsoft Corporation, MIT License, https://github.com/microsoft/fluentui-emoji
+Font: Cairo, SIL Open Font License 1.1 (see OFL-cairo.txt)

@@ -21,6 +21,7 @@ final class Seat extends Button {
     setMeasuredDimension(width, Math.min(ui.dp(132), Math.round(width * .92f)));
   }
   @Override protected void onDraw(Canvas c) {
+    p.setTypeface(Pic.bold(ui));
     float w = getWidth(), h = getHeight(), r = Math.min(w, h) * .27f;
     Face.draw(c, p, w / 2, h * .39f, r, look);
     p.setStyle(Paint.Style.FILL);

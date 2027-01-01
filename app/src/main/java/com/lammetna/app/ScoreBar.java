@@ -5,10 +5,11 @@ import android.graphics.Paint;
 import android.widget.TextView;
 import java.util.*;
 
-/* the two sides face to face: avatar, name and score, and in "what do you know" the strikes and the pass.
+/* the arena: the two sides face to face with avatar, name and score, and in "what do you know" the strikes and the pass.
    The view text holds the same facts for screen readers. */
 final class ScoreBar extends TextView {
-  private static final int[] SIDE = {0xff1f63b8, 0xffc9362f};
+  static final int[] SIDE = {0xff2474d6, 0xffe0463c};
+  private static final int GOLD = 0xffffc83d;
   private final Ui ui;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final List<String> names;
@@ -42,71 +43,77 @@ final class ScoreBar extends TextView {
   }
   @Override protected void onMeasure(int w, int h) {
     int width = MeasureSpec.getSize(w);
-    setMeasuredDimension(width, Math.round(width * (strikes != null ? .76f : .60f)));
+    setMeasuredDimension(width, Math.round(width * (strikes != null ? .80f : .62f)));
   }
   @Override protected void onDraw(Canvas c) {
     float w = getWidth(), h = getHeight(), u = w / 100f;
+    p.setTypeface(Pic.bold(ui));
+    p.setTextAlign(Paint.Align.CENTER);
+    /* the stage */
+    Glossy.paint(c, p, 0xff1d3b4a, 0, 0, w, h, 6 * u, 1.6f * u);
     for (int i = 0; i < 2; i++) {
       /* the first contestant sits on the right, like the buttons below */
-      float mid = (i == 0 ? 76 : 24) * u;
+      float mid = (i == 0 ? 78 : 22) * u;
       boolean on = turn == i;
-      p.setStyle(Paint.Style.FILL);
-      p.setColor(SIDE[i]);
-      p.setAlpha(turn < 0 || on ? 255 : 120);
-      c.drawRoundRect(mid - 21 * u, 24 * u, mid + 21 * u, h - 2 * u, 5 * u, 5 * u, p);
-      p.setAlpha(255);
       if (on) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.4f * u);
-        p.setColor(0xffffd54f);
-        c.drawRoundRect(mid - 21 * u, 24 * u, mid + 21 * u, h - 2 * u, 5 * u, 5 * u, p);
         p.setStyle(Paint.Style.FILL);
+        p.setColor(0x33ffc83d);
+        c.drawRoundRect(mid - 21.5f * u, 1.5f * u, mid + 21.5f * u, h - 2.5f * u, 6 * u, 6 * u, p);
+        p.setColor(GOLD);
+        c.drawRoundRect(mid - 20.3f * u, 22 * u, mid + 20.3f * u, h - 3 * u, 5.5f * u, 5.5f * u, p);
       }
-      p.setColor(0xffffffff);
-      c.drawCircle(mid, 18 * u, 16.5f * u, p);
-      Face.draw(c, p, mid, 18 * u, 15 * u, looks[i]);
+      Glossy.paint(c, p, SIDE[i], mid - 19 * u, 23.3f * u, mid + 19 * u, h - 4.3f * u, 4.5f * u, 1.4f * u);
       p.setStyle(Paint.Style.FILL);
-      p.setTextAlign(Paint.Align.CENTER);
+      p.setColor(on ? GOLD : 0xffffffff);
+      c.drawCircle(mid, 18 * u, 15.6f * u, p);
+      Face.draw(c, p, mid, 18 * u, 14 * u, looks[i]);
+      p.setStyle(Paint.Style.FILL);
       p.setColor(0xffffffff);
-      float size = 6.5f * u;
+      float size = 6 * u;
       p.setTextSize(size);
-      while (p.measureText(names.get(i)) > 38 * u && size > 3.5f * u) p.setTextSize(size -= u * .5f);
-      c.drawText(names.get(i), mid, 42 * u, p);
-      p.setTextSize(13 * u);
-      c.drawText(String.valueOf(score[i]), mid, 55.5f * u, p);
+      while (p.measureText(names.get(i)) > 35 * u && size > 3.5f * u) p.setTextSize(size -= u * .5f);
+      c.drawText(names.get(i), mid, 40 * u, p);
+      /* the score on its own white badge */
+      c.drawRoundRect(mid - 10 * u, 42.5f * u, mid + 10 * u, 57.5f * u, 4 * u, 4 * u, p);
+      p.setColor(SIDE[i]);
+      p.setTextSize(11.5f * u);
+      c.drawText(String.valueOf(score[i]), mid, 54 * u, p);
       if (strikes != null) {
         for (int k = 0; k < 3; k++) {
-          float x = mid + (1 - k) * 11.5f * u, y = 63 * u;
-          boolean used = k < strikes[i];
-          p.setColor(used ? 0xffffffff : 0x50000000);
-          c.drawCircle(x, y, 4.3f * u, p);
-          if (used) {
-            p.setColor(0xffd93636);
-            p.setStrokeWidth(1.6f * u);
-            c.drawLine(x - 2 * u, y - 2 * u, x + 2 * u, y + 2 * u, p);
-            c.drawLine(x - 2 * u, y + 2 * u, x + 2 * u, y - 2 * u, p);
-          }
+          float x = mid + (1 - k) * 11.5f * u, y = 63.5f * u;
+          p.setColor(0x45000000);
+          c.drawRoundRect(x - 5 * u, y - 5 * u, x + 5 * u, y + 5 * u, 2.4f * u, 2.4f * u, p);
+          if (k < strikes[i]) Pic.draw(ui, c, "cross", x, y, 9 * u);
+          p.setColor(0xffffffff);
         }
-        p.setColor(pass[i] ? 0xffffd54f : 0x50000000);
-        c.drawRoundRect(mid - 14 * u, 69 * u, mid + 14 * u, 73.5f * u, 2.2f * u, 2.2f * u, p);
-        p.setColor(pass[i] ? 0xff3a2a10 : 0xaaffffff);
-        p.setTextSize(3.6f * u);
-        c.drawText(pass[i] ? "باص" : "خلص الباص", mid, 72.6f * u, p);
+        p.setColor(pass[i] ? GOLD : 0x45000000);
+        c.drawRoundRect(mid - 13 * u, 70 * u, mid + 13 * u, 74.4f * u, 2.2f * u, 2.2f * u, p);
+        p.setColor(pass[i] ? 0xff3a2a10 : 0x99ffffff);
+        p.setTextSize(3.3f * u);
+        c.drawText(pass[i] ? "عنده باص" : "خلص الباص", mid, 73.4f * u, p);
       }
     }
-    p.setStyle(Paint.Style.FILL);
-    p.setTextAlign(Paint.Align.CENTER);
-    p.setFakeBoldText(true);
-    p.setTextSize(11 * u);
-    p.setColor(0xfff2a81d);
-    c.drawText("VS", 50 * u, 30 * u, p);
-    p.setFakeBoldText(false);
+    /* the middle: trophy, VS and the running bid */
+    Pic.draw(ui, c, bid > 0 ? "hammer" : "trophy", 50 * u, 16 * u, 17 * u);
+    p.setColor(GOLD);
+    p.setTextSize(10 * u);
+    c.drawText("VS", 50 * u, 36 * u, p);
     if (bid > 0 && turn >= 0) {
-      p.setColor(ui.color(Ui.TEXT));
-      p.setTextSize(4.5f * u);
-      c.drawText("المزايدة", 50 * u, 42 * u, p);
-      p.setTextSize(10 * u);
-      c.drawText(String.valueOf(bid), 50 * u, 53 * u, p);
+      p.setColor(0xffffffff);
+      c.drawCircle(50 * u, 49 * u, 8.5f * u, p);
+      p.setColor(0xff1d3b4a);
+      p.setTextSize(8.5f * u);
+      c.drawText(String.valueOf(bid), 50 * u, 52 * u, p);
+    }
+    if (strikes != null) {
+      p.setColor(0xffffffff);
+      p.setTextSize(3.6f * u);
+      c.drawText("الدور على", 50 * u, 49 * u, p);
+      p.setColor(GOLD);
+      float size = 5 * u;
+      p.setTextSize(size);
+      while (p.measureText(names.get(turn)) > 17 * u && size > 3 * u) p.setTextSize(size -= u * .4f);
+      c.drawText(names.get(turn), 50 * u, 56 * u, p);
     }
   }
 }
