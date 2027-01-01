@@ -27,20 +27,8 @@ import java.util.function.IntConsumer;
 
 /* native screen toolkit: every screen is built from real Android views */
 abstract class Ui extends Activity {
-  static final String[][] THEMES = {
-    // id, label, background, card, text, muted, accent, on-accent
-    {"pastel", "كريمي باستيل", "#fbf3e6", "#fffdf8", "#4a3142", "#7d6675", "#a8506b", "#ffffff"},
-    {"sky", "أبيض وأزرق", "#eef5fb", "#ffffff", "#1d2b3a", "#5d6f82", "#2f6fb0", "#ffffff"},
-    {"green", "أخضر", "#edf6ee", "#fbfefb", "#173022", "#547061", "#27774a", "#ffffff"},
-    {"violet", "بنفسجي وأسود", "#0c0a12", "#1a1626", "#efeafc", "#a89fc2", "#9d6bff", "#140b26"},
-    {"gold", "أصفر وأسود", "#0d0d0b", "#1b1a15", "#f8f3df", "#b4ac8d", "#f5c518", "#171300"},
-    {"clay", "كريمي وطابوقي", "#f6efe2", "#fffaf0", "#35302a", "#6f675c", "#a9512f", "#ffffff"},
-    {"gahwa", "گهوة بغدادية", "#f3e3c8", "#fff8ea", "#3b2414", "#76563c", "#8c3b1e", "#ffffff"},
-    {"ramadan", "سهرة رمضان", "#101236", "#1c1f4d", "#fdf3d6", "#b9b4dc", "#f2b84b", "#2a1a00"},
-    {"night", "ليلي تركواز", "#0b1622", "#132334", "#e6f1fb", "#93aac0", "#38bdae", "#04201d"},
-    {"royal", "ملكي (جائزة الرحلة)", "#1a1038", "#2a1b55", "#fff6d8", "#c2b4e8", "#e9b949", "#2a1a00"}
-  };
-  static final int BG = 2, CARD = 3, TEXT = 4, MUTED = 5, ACCENT = 6, ON = 7;
+  static final String[][] THEMES = Theme.ALL;
+  static final int BG = 2, CARD = 3, TEXT = 4, MUTED = 5, ACCENT = 6, ON = 7, HEAD = 8, HEADTEXT = 9, DANGER = 10, ALT = 11, WARN = 12, SLATE = 13;
 
   static final String BOT = "الكمبيوتر 🤖";
   /* strength of the computer opponent */
@@ -78,7 +66,7 @@ abstract class Ui extends Activity {
     String t = store.theme();
     if (!t.equals("auto")) return t;
     int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-    return hour >= 6 && hour < 18 ? "pastel" : "night";
+    return hour >= 6 && hour < 18 ? "green" : "night";
   }
   /* parsed once per screen: color() is called from drawing code */
   int color(int i) {
@@ -125,11 +113,32 @@ abstract class Ui extends Activity {
       page.setTranslationY(dp(12));
       page.animate().alpha(1).translationY(0).setDuration(160).start();
     }
-    getWindow().setStatusBarColor(color(BG));
+    getWindow().setStatusBarColor(title == null ? color(BG) : color(HEAD));
     getWindow().setNavigationBarColor(color(BG));
-    boolean dark = java.util.Arrays.asList("violet", "gold", "night", "ramadan", "royal").contains(theme());
-    getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    boolean dark = Theme.dark(theme());
+    getWindow().getDecorView().setSystemUiVisibility(dark || title != null ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     if (title != null) header(title, onBack);
+  }
+  void bottomBar(String[] items, Runnable[] go) {
+    LinearLayout bar = row();
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(color(HEAD));
+    float r = dp(24);
+    g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+    bar.setBackground(g);
+    bar.setElevation(dp(8));
+    bar.setPadding(dp(4), dp(6), dp(4), dp(6));
+    for (int i = 0; i < items.length; i++) {
+      Button b = button(items[i], false, go[i]);
+      b.setText(items[i]);
+      b.setTextSize(11);
+      b.setPadding(0, 0, 0, 0);
+      b.setBackground(round(0, 14));
+      b.setTextColor(color(ON));
+      b.setElevation(0);
+      bar.addView(b, new LinearLayout.LayoutParams(0, dp(66), 1));
+    }
+    frame.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
   }
   /* the colour of the game being played */
   int tone() { return Art.has(scene) ? Art.tint(scene) : color(ACCENT); }
@@ -138,36 +147,47 @@ abstract class Ui extends Activity {
     g.setCornerRadius(dp(radius));
     return g;
   }
-  /* a banner in the game's colour with its drawing */
+  /* the shared header: a dark bar with the title in the middle, back on the left, the game on the right */
   private void header(String title, Runnable onBack) {
     LinearLayout head = row();
-    head.setBackground(gradient(tone(), 24));
-    head.setElevation(dp(4));
-    head.setPadding(dp(8), dp(8), dp(8), dp(8));
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(color(HEAD));
+    float r = dp(28);
+    g.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+    head.setBackground(g);
+    head.setElevation(dp(5));
+    head.setPadding(dp(10), dp(8), dp(10), dp(10));
+    /* in a right-to-left row the first view is the rightmost one */
+    final String id = Art.has(scene) ? scene : null;
+    View mark = new View(this) {
+      final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+      @Override protected void onDraw(android.graphics.Canvas c) {
+        if (id != null) Art.tile(c, p, id, getWidth() * .08f, getWidth() * .08f, getWidth() * .84f);
+      }
+    };
+    head.addView(mark, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    /* the emoji some titles start with is replaced by the drawing */
+    TextView t = label(title.replaceFirst("^[^\\p{L}\\p{N}]+", ""), 22, color(title.equals("جمعتنا") ? HEADTEXT : ON));
+    if (title.equals("جمعتنا")) { t.setText("👑 جمعتنا"); t.setTextSize(27); }
+    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setMinHeight(dp(48));
+    t.setGravity(Gravity.CENTER);
+    head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     if (onBack != null) {
-      Button b = button("➜", false, onBack);
-      b.setBackground(round(0x33ffffff, 16));
+      Button b = button("‹", false, onBack);
+      b.setTextSize(32);
+      b.setPadding(0, 0, 0, dp(6));
+      b.setBackground(round(0x22ffffff, 16));
       b.setTextColor(Color.WHITE);
       b.setElevation(0);
-      head.addView(b, new LinearLayout.LayoutParams(dp(52), dp(48)));
-    }
-    /* the emoji some titles start with is replaced by the drawing */
-    TextView t = label(title.replaceFirst("^[^\\p{L}\\p{N}]+", ""), 21, Color.WHITE);
-    t.setTypeface(Typeface.DEFAULT_BOLD);
-    t.setPadding(dp(12), 0, dp(12), 0);
-    t.setMinHeight(dp(48));
-    t.setGravity(Gravity.CENTER_VERTICAL);
-    head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-    if (Art.has(scene)) {
-      final String id = scene;
-      head.addView(new View(this) {
-        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        @Override protected void onDraw(android.graphics.Canvas c) {
-          Art.glyph(c, p, id, getWidth() / 100f, tone());
-        }
-      }, new LinearLayout.LayoutParams(dp(48), dp(48)));
-    }
-    page.addView(head, new LinearLayout.LayoutParams(-1, -2));
+      b.setMinHeight(dp(48));
+      head.addView(b, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    } else head.addView(new View(this), new LinearLayout.LayoutParams(dp(48), dp(48)));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.leftMargin = p.rightMargin = dp(-16);
+    p.topMargin = dp(-14);
+    p.bottomMargin = dp(4);
+    page.addView(head, p);
   }
   private GradientDrawable round(int fill, int radius) {
     GradientDrawable g = new GradientDrawable();
@@ -177,19 +197,50 @@ abstract class Ui extends Activity {
   }
   /* a question in its own box, so it never gets lost among the buttons */
   TextView question(String s) {
-    TextView t = label(s, 23, color(TEXT));
+    TextView t = label(s, 22, Color.WHITE);
     t.setTypeface(Typeface.DEFAULT_BOLD);
     t.setGravity(Gravity.CENTER);
     t.setLineSpacing(0, 1.2f);
-    GradientDrawable g = round(color(CARD), 26);
-    g.setStroke(dp(3), tone());
+    GradientDrawable g = round(color(SLATE), 22);
+    g.setStroke(dp(3), color(HEADTEXT));
     t.setBackground(g);
-    t.setElevation(dp(3));
-    t.setPadding(dp(18), dp(24), dp(18), dp(24));
+    t.setElevation(dp(4));
+    t.setPadding(dp(18), dp(20), dp(18), dp(20));
     LinearLayout.LayoutParams p = gap();
-    p.topMargin = dp(14);
+    p.topMargin = dp(12);
     page.addView(t, p);
     return t;
+  }
+  /* the shared timer: a dark dial with a gold ring; countdown() writes into it */
+  TextView timer() {
+    TextView t = label("", 28, Color.WHITE);
+    t.setTypeface(Typeface.DEFAULT_BOLD);
+    t.setGravity(Gravity.CENTER);
+    GradientDrawable g = round(color(SLATE), 60);
+    g.setStroke(dp(7), 0xfff2b92e);
+    t.setBackground(g);
+    t.setElevation(dp(4));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(112), dp(112));
+    p.gravity = Gravity.CENTER_HORIZONTAL;
+    p.topMargin = dp(10);
+    page.addView(t, p);
+    return t;
+  }
+  /* the shared judge controls: green for right, red for wrong, side by side */
+  void judge(String yes, Runnable onYes, String no, Runnable onNo) {
+    LinearLayout r = row();
+    r.setBaselineAligned(false);
+    for (int i = 0; i < 2; i++) {
+      String s = i == 0 ? yes : no;
+      if (s == null) continue;
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+      p.setMarginStart(dp(4));
+      p.setMarginEnd(dp(4));
+      Button b = button(s, i == 0, i == 0 ? onYes : onNo);
+      b.setMinHeight(dp(68));
+      r.addView(b, p);
+    }
+    page.addView(r, gap());
   }
   GradientDrawable shape(int fill) {
     GradientDrawable g = new GradientDrawable();
@@ -245,8 +296,9 @@ abstract class Ui extends Activity {
     b.setMinHeight(dp(56));
     b.setElevation(dp(2));
     b.setPadding(dp(6), dp(8), dp(6), dp(8));
-    b.setBackground(selected ? gradient(tone(), 22) : shape(color(CARD)));
-    b.setTextColor(selected ? Color.WHITE : color(TEXT));
+    int role = role(s, selected);
+    b.setBackground(role == CARD ? shape(color(CARD)) : gradient(color(role), 22));
+    b.setTextColor(role == CARD ? color(TEXT) : Color.WHITE);
     b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     /* gives way a little under the finger */
     b.setOnTouchListener((v, e) -> {
@@ -257,6 +309,15 @@ abstract class Ui extends Activity {
     });
     b.setOnClickListener(v -> { sound.click(); r.run(); });
     return b;
+  }
+  /* what a button does decides its colour */
+  private static int role(String s, boolean selected) {
+    if (s.startsWith("❌")) return DANGER;
+    if (s.startsWith("✅")) return ACCENT;
+    if (s.startsWith("⏭") || s.startsWith("🔄") || s.startsWith("جولة ثانية")) return ALT;
+    if (s.startsWith("🎡")) return WARN;
+    if (s.equals("الرئيسية") || s.startsWith("↩")) return SLATE;
+    return selected ? ACCENT : CARD;
   }
   Button wide(String s, boolean primary, Runnable r) {
     Button b = button(s, primary, r);

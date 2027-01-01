@@ -67,6 +67,13 @@ final class Fx extends View {
     p.setShader(null);
     fill(base);
     c.drawRect(0, 0, w, h, p);
+    if (!Theme.dark(theme)) {
+      for (int i = 0; i < 3; i++) {
+        fill(alpha(0xff4f8f3a, 38 - i * 8));
+        c.drawCircle(-6 * u + i * 9 * u, h - (6 - i * 2) * u, (20 - i * 5) * u, p);
+        c.drawCircle(w + 6 * u - i * 9 * u, h - (2 + i * 3) * u, (17 - i * 4) * u, p);
+      }
+    }
     String key = colour + " " + h;
     if (!key.equals(glowKey)) {
       glowKey = key;

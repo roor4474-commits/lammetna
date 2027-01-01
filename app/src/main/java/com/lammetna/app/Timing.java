@@ -41,26 +41,28 @@ final class Timing {
       @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .9f)); }
       @Override protected void onDraw(Canvas c) {
         double t = fixed >= 0 ? fixed : since(start);
-        float u = getWidth() / 100f, cx = 50 * u, cy = 45 * u, r = 40 * u;
+        float u = getWidth() / 100f, cx = 50 * u, cy = 50 * u, r = 38 * u;
         p.setStyle(Paint.Style.FILL);
-        p.setColor(ui.color(Ui.CARD));
-        c.drawCircle(cx, cy, r, p);
+        p.setColor(0xffc9860c);
+        c.drawRoundRect(cx - 9 * u, cy - r - 9 * u, cx + 9 * u, cy - r + 2 * u, 3 * u, 3 * u, p);
+        c.drawCircle(cx - r * .74f, cy - r * .74f, 5 * u, p);
+        c.drawCircle(cx + r * .74f, cy - r * .74f, 5 * u, p);
+        p.setColor(0xfff2b92e);
+        c.drawCircle(cx, cy, r + 3 * u, p);
+        p.setColor(ui.color(Ui.SLATE));
+        c.drawCircle(cx, cy, r - 3 * u, p);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3.5f * u);
+        p.setStrokeWidth(3 * u);
         p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(ui.color(Ui.MUTED));
-        p.setAlpha(60);
-        c.drawCircle(cx, cy, r, p);
-        p.setAlpha(255);
-        p.setColor(ui.color(Ui.ACCENT));
+        p.setColor(0xffffd54f);
         /* the ring goes round once a minute */
-        c.drawArc(cx - r, cy - r, cx + r, cy + r, -90, (float) (t % 60 * 6), false, p);
+        c.drawArc(cx - r + 7 * u, cy - r + 7 * u, cx + r - 7 * u, cy + r - 7 * u, -90, (float) (t % 60 * 6), false, p);
         p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(ui.color(Ui.TEXT));
-        p.setTextSize(15 * u);
+        p.setColor(0xffffffff);
+        p.setTextSize(13 * u);
         c.drawText(stamp(t), cx, cy + 5 * u, p);
-        p.setColor(ui.color(Ui.MUTED));
+        p.setColor(0x99ffffff);
         p.setTextSize(4 * u);
         c.drawText("دقيقة : ثانية . أجزاء", cx, cy + 15 * u, p);
         if (fixed < 0) postInvalidateOnAnimation();

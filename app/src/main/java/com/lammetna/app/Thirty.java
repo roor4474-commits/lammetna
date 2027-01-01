@@ -62,9 +62,9 @@ final class Thirty {
     ui.text("الموبايل عند الحكم. هو اللي يقرا ويقرر الصح والغلط.");
     ui.wide("اختاروا الأقسام", true, this::choose);
   }
-  private Versus header(String title) {
+  private ScoreBar header(String title) {
     ui.screen(title, this::quit);
-    Versus v = new Versus(ui, ps, score);
+    ScoreBar v = new ScoreBar(ui, ps, score);
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
     p.topMargin = ui.dp(10);
     ui.page.addView(v, p);
@@ -136,21 +136,14 @@ final class Thirty {
     header("ماذا تعرف " + (q + 1) + " من 3").round(turn, strikes, pass);
     ui.question("عدّد: " + topic.title);
     ui.muted("انعدّت " + said.size());
-    LinearLayout controls = ui.row();
-    controls.addView(ui.button("❌ سترايك", true, () -> {
+    ui.judge(!pass[turn] ? null : "⏭️ باص", () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); }, "❌ سترايك", () -> {
       strikes[turn]++;
       ui.sound.bad(); ui.buzz(150);
       if (strikes[turn] >= 3) {
         point(1 - turn, 1);
         intro(ps.get(1 - turn) + " أخذ السؤال 👏", ps.get(turn) + " صارله ثلاث سترايكات.", () -> round1(q + 1));
       } else list(q, 1 - turn, topic, strikes, pass, said);
-    }), new LinearLayout.LayoutParams(0, -2, 1));
-    if (pass[turn]) {
-      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-      lp.setMarginStart(ui.dp(8));
-      controls.addView(ui.button("⏭️ باص", false, () -> { pass[turn] = false; list(q, 1 - turn, topic, strikes, pass, said); }), lp);
-    }
-    ui.page.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+    });
     answersHeader(topic);
     List<String> left = new ArrayList<>(Arrays.asList(topic.items));
     left.removeAll(said);
@@ -209,7 +202,7 @@ final class Thirty {
   private void counting(int q, Lists.Topic topic, int need, int who) {
     header("المزاد").bid(who, need);
     ui.question("عدّد: " + topic.title);
-    TextView clock = ui.big("");
+    TextView clock = ui.timer();
     TextView count = ui.big("0 من " + need);
     Set<Integer> marked = new HashSet<>();
     final int[] extra = {0};
@@ -299,8 +292,7 @@ final class Thirty {
     header(secondChance ? "🔔 " + ps.get(who) + " دگ أول" : "الفرصة إلى " + ps.get(who));
     ui.question(parts[0]);
     ui.card("الجواب (للحكم فقط): " + parts[1]);
-    ui.wide("✅ صح", true, () -> { point(who, 1); after.run(); });
-    ui.wide(secondChance ? "❌ غلط، الفرصة للثاني" : "❌ غلط، محد ياخذها", false, () -> {
+    ui.judge("✅ صح", () -> { point(who, 1); after.run(); }, secondChance ? "❌ غلط، الفرصة للثاني" : "❌ غلط، محد ياخذها", () -> {
       ui.sound.bad();
       if (secondChance) judge(1 - who, parts, after, false); else after.run();
     });

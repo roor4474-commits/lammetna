@@ -1,0 +1,77 @@
+"""Walks the installed app on an emulator and saves a picture of each screen."""
+import os, re, subprocess, time, xml.etree.ElementTree as ET
+from PIL import Image
+
+os.makedirs('shots', exist_ok=True)
+log, taken = [], []
+
+def adb(*a):
+    return subprocess.run(['adb', *a], capture_output=True).stdout
+
+def find(text):
+    adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
+    try:
+        root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/u.xml'))
+    except ET.ParseError:
+        return None
+    for n in root.iter('node'):
+        if text in n.get('text', ''):
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+            if y2 - y1 > 8:
+                return (x1 + x2) // 2, (y1 + y2) // 2
+
+def tap(text, wait=1.5):
+    for attempt in range(5):
+        at = find(text)
+        if at:
+            adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
+            time.sleep(wait)
+            return True
+        if attempt:
+            adb('shell', 'input', 'swipe', '500', '1700', '500', '700', '300')
+        time.sleep(1)
+    log.append('not found: ' + text)
+    return False
+
+def shot(name):
+    path = f'shots/{name}.png'
+    open(path, 'wb').write(adb('exec-out', 'screencap', '-p'))
+    taken.append(path)
+
+def start():
+    adb('shell', 'am', 'force-stop', 'com.lammetna.app')
+    adb('shell', 'am', 'start', '-n', 'com.lammetna.app/.MainActivity')
+    time.sleep(6)
+
+def home():
+    start()
+    tap('يلا نبلش', 2)
+
+start()
+shot('01-start')
+tap('الإعدادات'); shot('02-settings')
+start()
+tap('يلا نبلش'); tap('تخطي')
+for name in ('Ali', 'Sara', 'Omar', 'Noor', 'Zaid'):
+    adb('shell', 'input', 'text', name); adb('shell', 'input', 'keyevent', '66'); time.sleep(.7)
+adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
+shot('03-players')
+home(); shot('04-home')
+adb('shell', 'input', 'swipe', '500', '1700', '500', '500', '400'); time.sleep(1); shot('05-home-more')
+
+home(); tap('تحدي 30'); shot('06-intro'); tap('يلا', 3); shot('07-versus')
+tap('اختاروا الأقسام'); tap('يلا نبدي'); tap('يلا'); shot('08-what-you-know')
+tap('سترايك'); shot('09-strike')
+
+home(); tap('وجه لوجه'); tap('يلا', 3); tap('من اللاعبين'); shot('10-duel')
+home(); tap('لعبة التوقيت'); tap('يلا', 3); tap('خمّن'); shot('11-timing'); tap('يلا'); shot('12-timing-next')
+home(); tap('المافيا'); shot('13-mafia-intro'); tap('يلا', 3); shot('14-mafia')
+
+# two contact sheets are enough to review everything
+for i in range(0, len(taken), 7):
+    images = [Image.open(p).convert('RGB').resize((360, 780)) for p in taken[i:i + 7]]
+    sheet = Image.new('RGB', (1440, 1560), 'gray')
+    for k, im in enumerate(images):
+        sheet.paste(im, ((k % 4) * 360, (k // 4) * 780))
+    sheet.save(f'shots/sheet{i // 7 + 1}.jpg', quality=82)
+open('shots/log.txt', 'w').write('\n'.join(log) + '\n')

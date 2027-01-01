@@ -18,18 +18,18 @@ final class Card extends Button {
   }
   @Override protected void onMeasure(int w, int h) {
     int width = MeasureSpec.getSize(w);
-    setMeasuredDimension(width, Math.round(width * (small ? 1.05f : .88f)));
+    setMeasuredDimension(width, Math.round(width * (small ? 1.05f : 1.12f)));
   }
   @Override protected void onDraw(Canvas c) {
     float w = getWidth(), u = w / 100f;
-    float side = (small ? 56 : 40) * u;
-    Art.tile(c, p, id, (w - side) / 2, (small ? 9 : 8) * u, side);
+    float side = (small ? 56 : 52) * u;
+    Art.tile(c, p, id, (w - side) / 2, (small ? 9 : 10) * u, side);
     p.setTextAlign(Paint.Align.CENTER);
     p.setColor(ui.color(Ui.TEXT));
-    text(c, name, (small ? 86 : 65) * u, (small ? 13 : 10) * u, u);
+    text(c, name, (small ? 86 : 82) * u, (small ? 13 : 13) * u, u);
     if (small) return;
     p.setColor(ui.color(Ui.MUTED));
-    text(c, sub, 78 * u, 7 * u, u);
+    text(c, sub, 100 * u, 9 * u, u);
   }
   private void text(Canvas c, String s, float y, float size, float u) {
     p.setTextSize(size);

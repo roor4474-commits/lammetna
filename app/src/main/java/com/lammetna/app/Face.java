@@ -15,6 +15,7 @@ final class Face extends View {
   private static final String[] BG = {"#f6c7bd", "#fbdc9d", "#bfe3d3", "#d9cdf0", "#bcdcf5", "#f4c6dd"};
   private static final String[] SKIN = {"#f2c9a0", "#d9a577", "#b98158", "#f7d9b9"};
   private static final String[] HAIR = {"#2f2220", "#5a3a28", "#1c1c24", "#a0622d"};
+  private static final String[] SHIRT = {"#2f7fd1", "#d8574d", "#2e9a5b", "#7c5cc4", "#e08a1e", "#1f9aa0"};
   private final int index;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private int mood;
@@ -74,8 +75,10 @@ final class Face extends View {
     c.drawCircle(x, y, r, p);
     if (kind == 3 || kind == 9) { fill(p, kind == 3 ? "#7d5a9b" : "#3f7f8f"); c.drawCircle(x, y + r * .02f, r * .74f, p); }  // hijab
     else if (kind == 1 || kind == 7) { fill(p, hair); c.drawCircle(x, y + r * .1f, r * .7f, p); }                                // long hair
+    fill(p, SHIRT[i % 6]);
+    c.drawArc(x - r, y - r, x + r, y + r, 40, 100, false, p);
     fill(p, SKIN[i % 4]);
-    c.drawCircle(x, y + r * .1f, r * .55f, p);
+    c.drawCircle(x, y + r * .08f, r * .55f, p);
     if (kind == 0 || kind == 6) {          // shmagh with agal
       fill(p, "#ffffff"); c.drawArc(x - r * .66f, y - r * .68f, x + r * .66f, y + r * .52f, 180, 180, true, p);
       c.drawRect(x - r * .66f, y - r * .1f, x - r * .45f, y + r * .55f, p); c.drawRect(x + r * .45f, y - r * .1f, x + r * .66f, y + r * .55f, p);

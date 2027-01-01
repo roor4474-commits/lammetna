@@ -281,7 +281,7 @@ final class Games {
     if (q >= order.size()) {
       ui.screen("💬 أسئلة حرة", this::quit);
       ui.text("أي واحد يسأل أي واحد. من تخلصون صوّتوا.");
-      TextView t = ui.big("");
+      TextView t = ui.timer();
       ui.wide("التصويت بالسر", true, vote);
       ui.countdown(120, t, null);
       return;

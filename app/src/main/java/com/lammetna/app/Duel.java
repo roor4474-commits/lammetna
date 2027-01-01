@@ -73,6 +73,7 @@ final class Duel {
   private final Games games;
   private List<String> ps;
   private final int[] score = new int[2];
+  private String table() { return ps.get(0) + "  " + score[0] + "   —   " + score[1] + "  " + ps.get(1); }
   /* secret[i] is the card player i has to guess */
   private final String[][] secret = new String[2][];
   private int round, turn;
@@ -82,7 +83,6 @@ final class Duel {
   Duel(MainActivity ui, Games games) { this.ui = ui; this.games = games; }
 
   private void quit() { ui.ask("تطلع من اللعبة؟", ui::home); }
-  private String table() { return ps.get(0) + "  " + score[0] + "   —   " + score[1] + "  " + ps.get(1); }
 
   void start(List<String> two) {
     ps = new ArrayList<>(two);
@@ -141,7 +141,7 @@ final class Duel {
   }
   private void play() {
     ui.screen("🆚 وجه لوجه", this::quit);
-    ui.card(table()).setGravity(17);
+    ui.page.addView(new ScoreBar(ui, ps, score), new LinearLayout.LayoutParams(-1, -2));
     ui.face(ps.get(turn), 120);
     ui.big("دور " + ps.get(turn) + " يسأل");
     ui.muted("مثلاً: معتزل؟ مهاجم؟ أوروبي؟ لعب بريال مدريد؟");
@@ -178,7 +178,7 @@ final class Duel {
     }
     ui.screen("🆚 وجه لوجه", this::quit);
     ui.big("نقطة إلى " + ps.get(who));
-    ui.card(table()).setGravity(17);
+    ui.page.addView(new ScoreBar(ui, ps, score), new LinearLayout.LayoutParams(-1, -2));
     ui.text("لاعب " + ps.get(1 - turn) + " چان: " + secret[1 - turn][0]);
     ui.wide("الجولة الجاية", true, this::deal);
   }

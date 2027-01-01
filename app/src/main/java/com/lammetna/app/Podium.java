@@ -21,6 +21,7 @@ final class Podium extends View {
     float[] x = {50, 19, 81}, tall = {26, 18, 13};
     int[] colour = {0xfff2c94c, 0xffc3ccd6, 0xffd29a6a};
     p.setTextAlign(Paint.Align.CENTER);
+    if (n == 1) { champion(c, u * rise, u); postInvalidateDelayed(60); return; }
     for (int i = 0; i < n; i++) {
       float cx = x[i] * u, top = h - tall[i] * u * rise, r = (i == 0 ? 13 : 10.5f) * u;
       p.setStyle(Paint.Style.FILL);
@@ -40,6 +41,29 @@ final class Podium extends View {
       if (i == 0) crown(c, cx, fy - r * .78f - (float) Math.sin(System.currentTimeMillis() / 250.0) * u, u);
     }
     postInvalidateDelayed(60);
+  }
+  private void champion(Canvas c, float grow, float u) {
+    float cx = 50 * u, cy = 32 * u, r = 19 * u;
+    p.setStyle(Paint.Style.FILL);
+    p.setColor(0xffe6a417);
+    for (int side = -1; side <= 1; side += 2)
+      for (int k = 0; k < 8; k++) {
+        double a = Math.toRadians(90 - side * (25 + k * 18));
+        c.drawCircle(cx + (float) Math.cos(a) * (r + 6 * u), cy + (float) Math.sin(a) * (r + 6 * u), (3.6f - k * .2f) * u, p);
+      }
+    c.drawCircle(cx, cy, r + 2 * u, p);
+    Face.draw(c, p, cx, cy, r, faces[0], 1, false);
+    crown(c, cx, cy - r - u, u);
+    p.setStyle(Paint.Style.FILL);
+    p.setColor(0xfff2b01e);
+    c.drawRoundRect(18 * u, 51 * u, 82 * u, 60 * u, 3 * u, 3 * u, p);
+    p.setColor(0xff23503a);
+    c.drawRoundRect(24 * u, 59 * u, 76 * u, 69 * u, 3 * u, 3 * u, p);
+    p.setColor(0xff3a2a10);
+    p.setTextSize(6 * u);
+    c.drawText("بطل اللمة", cx, 57.5f * u, p);
+    p.setColor(0xffffffff);
+    c.drawText(names.get(0), cx, 66 * u, p);
   }
   private void crown(Canvas c, float x, float y, float u) {
     Path k = new Path();

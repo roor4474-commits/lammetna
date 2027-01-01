@@ -137,74 +137,61 @@ public class MainActivity extends Ui {
   private void splash() {
     scene("home");
     screen(null, null);
-    int cream = Color.parseColor("#fbf3e6"), ink = Color.parseColor("#4a3142");
-    View root = (View) page.getParent();
-    root.setBackgroundColor(cream);
-    getWindow().setStatusBarColor(cream);
-    getWindow().setNavigationBarColor(cream);
-    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-    page.setGravity(Gravity.CENTER);
-    ImageView logo = new ImageView(this);
-    logo.setImageResource(R.drawable.logo);
-    logo.setAdjustViewBounds(true);
-    page.addView(logo, new LinearLayout.LayoutParams(dp(280), -2));
-    TextView name = big("جمعتنا");
-    name.setTextColor(ink);
+    page.setGravity(Gravity.CENTER_HORIZONTAL);
+    page.addView(new Logo(this), new LinearLayout.LayoutParams(-1, -2));
     TextView about = text("ألعاب لمّة الأهل والأصدقاء\nعلى موبايل واحد وبلا نت");
-    about.setTextColor(Color.parseColor("#7d6675"));
-    LinearLayout dots = row();
-    dots.setGravity(Gravity.CENTER);
-    for (String c : new String[]{"#ef7f72", "#e9a23b", "#3fa796", "#9b8ac4"}) {
-      TextView d = label("●", 22, Color.parseColor(c));
-      d.setPadding(dp(6), dp(10), dp(6), dp(18));
-      dots.addView(d);
-    }
-    page.addView(dots);
-    Button go = wide("يلا نبلش", false, () -> { if (store.number("tour") == 0) tour(0); else if (!store.players.isEmpty()) home(); else players(null); });
-    Button alone = wide("🧍 العب وحدك", false, () -> solo.menu());
-    alone.setBackground(shape(Color.parseColor("#d9eee6")));
-    alone.setTextColor(ink);
-    go.setBackground(shape(Color.parseColor("#a8506b")));
-    go.setTextColor(Color.WHITE);
+    about.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    Button go = wide("▶  يلا نبلش", true, () -> { if (store.number("tour") == 0) tour(0); else if (!store.players.isEmpty()) home(); else players(null); });
+    go.setText("يلا نبلش");
+    go.setTextSize(22);
+    go.setMinHeight(dp(68));
+    wide("🧍 العب وحدك", false, () -> solo.menu());
+    grid(Arrays.asList("⚙️\nالإعدادات", "❓\nكيف تلعب؟"), 2, null, i -> { if (i == 0) settings(); else rules(); });
   }
 
   void home() {
     scene("home");
     sound.ambient(theme().equals("gahwa") ? "tea" : null);
-    screen("جمعتنا", null);
-    String[][] sections = {{"تحديات", "تحديات وسوالف"}, {"خداع", "ألعاب الخدع"}, {"حركة", "ألعاب الحركة"}, {"كلمات", "ألعاب الكلمات"}, {"طاولة", "ألعاب الطاولة"}};
+    screen("جمعتنا", this::splash);
+    String[][] sections = {{"تحديات", "✨ تحديات وسوالف"}, {"خداع", "🎩 ألعاب الخدع"}, {"حركة", "🏃 ألعاب الحركة"}, {"كلمات", "📡 ألعاب الكلمات"}, {"طاولة", "🎲 ألعاب الطاولة"}};
     solo.leave();
-    wide("🧍 العب وحدك · ضد الكمبيوتر وتحديات", true, solo::menu);
+    Button solos = wide("🧍 العب وحدك · ضد الكمبيوتر", false, solo::menu);
+    solos.setBackground(shape(Draw.mix(color(CARD), 0xffd45c, .35f)));
     List<Game> last = new ArrayList<>();
     for (String id : store.recent()) for (Game g : games) if (g.id.equals(id)) last.add(g);
-    if (!last.isEmpty()) {
-      heading("لعبتوها آخر مرة");
-      cards(last, 3, true);
-    }
+    if (!last.isEmpty()) cards(panel("🕘 لعبتوها آخر مرة"), last, 3, true);
     for (String[] section : sections) {
-      heading(section[1]);
       List<Game> shown = new ArrayList<>();
       for (Game g : games) if (g.kind.equals(section[0])) shown.add(g);
-      cards(shown, 2, false);
+      cards(panel(section[1]), shown, shown.size() < 3 ? 2 : 3, false);
     }
-    text("");
-    grid(Arrays.asList("🏆 بطل اللمة", "🎡 عجلة العقوبات"), 2, null, i -> { if (i == 0) extras.leaderboard(); else extras.wheel(this::home); });
-    grid(Arrays.asList("👥 اللاعبين (" + store.players.size() + ")", "🗂️ الكلمات", "📖 القواعد", "⚙️ الإعدادات"), 2, null, i -> {
-      if (i == 0) players(null); else if (i == 1) words(); else if (i == 2) rules(); else settings();
-    });
+    /* room for the bar fixed at the bottom */
+    page.setPadding(dp(16), dp(14), dp(16), dp(96));
+    String[] items = {"👥 اللاعبين (" + store.players.size() + ")", "🗂️ الكلمات", "📖 القواعد", "⚙️ الإعدادات", "🏆 بطل اللمة", "🎡 عجلة العقوبات"};
+    Runnable[] go = {() -> players(null), this::words, this::rules, this::settings, extras::leaderboard, () -> extras.wheel(this::home)};
+    bottomBar(items, go);
   }
 
-  private void heading(String title) {
-    TextView h = text(title);
-    h.setGravity(Gravity.START);
-    h.setTextSize(17);
+  /* a boxed section with its title */
+  private LinearLayout panel(String title) {
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setBackground(shape(Draw.mix(color(CARD), color(BG), .5f)));
+    box.setPadding(dp(6), dp(8), dp(6), dp(10));
+    TextView h = label(title, 17, color(TEXT));
     h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-    h.setPadding(dp(8), dp(16), dp(8), 0);
+    h.setGravity(Gravity.CENTER);
+    box.addView(h, new LinearLayout.LayoutParams(-1, -2));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+    p.topMargin = dp(10);
+    page.addView(box, p);
+    return box;
   }
-  private void cards(List<Game> list, int columns, boolean small) {
+
+  private void cards(LinearLayout box, List<Game> list, int columns, boolean small) {
     LinearLayout r = null;
     for (int i = 0; i < list.size(); i++) {
-      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); page.addView(r, lp); }
+      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); box.addView(r, lp); }
       Game g = list.get(i);
       Button b = dress(new Card(this, g.id, g.name, g.min == g.max ? g.min + " لاعبين" : "من " + g.min + " إلى " + g.max, small), g.name, false, () -> intro(g, null));
       LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
@@ -327,7 +314,17 @@ public class MainActivity extends Ui {
     wide("🌗 تلقائي: فاتح بالنهار وغامق بالليل", store.theme().equals("auto"), () -> { store.theme("auto"); settings(); });
     if (store.theme().equals("auto")) on = -1;
     for (int i = 0; i < THEMES.length; i++) { if (THEMES[i][0].equals("royal") && store.journey() < 9) continue; l.add(THEMES[i][1]); if (THEMES[i][0].equals(store.theme())) on = i; }
-    grid(l, 2, Collections.singletonList(on), i -> { store.theme(THEMES[i][0]); settings(); });
+    LinearLayout r = null;
+    for (int i = 0; i < l.size(); i++) {
+      if (i % 3 == 0) { r = row(); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); page.addView(r, lp); }
+      final int k = i;
+      Button b = dress(new ThemeTile(this, THEMES[i], i == on), THEMES[i][1], false, () -> { store.theme(THEMES[k][0]); settings(); });
+      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+      p.setMarginStart(dp(4));
+      p.setMarginEnd(dp(4));
+      r.addView(b, p);
+    }
+    for (int i = l.size(); r != null && i % 3 != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
     text("الصوت");
     String[][] flags = {{"music", "🎵 الموسيقى"}, {"alerts", "🔔 التنبيهات"}, {"clicks", "👆 صوت النقر"}, {"buzz", "📳 الاهتزاز"}, {"voice", "🎙️ صوت المذيع"}, {"ambient", "🏮 أصوات الأجواء"}};
     for (String[] f : flags) wide(f[1] + ": " + (store.flag(f[0]) ? "شغّال" : "طافي"), store.flag(f[0]), () -> { store.toggle(f[0]); sound.music(true); sound.resumeAmbient(); settings(); });
