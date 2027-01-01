@@ -163,7 +163,7 @@ public class MainActivity extends Ui {
     for (String[] section : sections) {
       List<Game> shown = new ArrayList<>();
       for (Game g : games) if (g.kind.equals(section[0])) shown.add(g);
-      cards(panel(section[1]), shown, shown.size() < 3 ? 2 : 3, false);
+      cards(panel(section[1]), shown, 3, false);
     }
     /* room for the bar fixed at the bottom */
     page.setPadding(dp(16), dp(14), dp(16), dp(96));
@@ -190,8 +190,10 @@ public class MainActivity extends Ui {
 
   private void cards(LinearLayout box, List<Game> list, int columns, boolean small) {
     LinearLayout r = null;
+    /* a section with only one or two games keeps the same tile size, centred */
+    int spare = columns - list.size();
     for (int i = 0; i < list.size(); i++) {
-      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); box.addView(r, lp); }
+      if (i % columns == 0) { r = row(); r.setBaselineAligned(false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); box.addView(r, lp); if (spare > 0) gap(r, spare); }
       Game g = list.get(i);
       Button b = dress(new Card(this, g.id, g.name, g.min == g.max ? g.min + " لاعبين" : "من " + g.min + " إلى " + g.max, small), g.name, false, () -> intro(g, null));
       LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
@@ -199,7 +201,15 @@ public class MainActivity extends Ui {
       p.setMarginEnd(dp(4));
       r.addView(b, p);
     }
-    for (int i = list.size(); r != null && i % columns != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+    if (spare > 0 && r != null) gap(r, spare);
+    else for (int i = list.size(); r != null && i % columns != 0; i++) r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+  }
+  /* half of the empty places, margins included so the tiles keep exactly the width of a full row */
+  private void gap(LinearLayout row, int spare) {
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 1, spare / 2f);
+    p.setMarginStart(dp(2 * spare));
+    p.setMarginEnd(dp(2 * spare));
+    row.addView(new View(this), p);
   }
   /* three pictures that explain the app, shown the first time only */
   private void tour(int n) {
@@ -239,7 +249,7 @@ public class MainActivity extends Ui {
     /* only the list is redrawn, so the keyboard and the input stay put */
     Runnable refresh = new Runnable() {
       @Override public void run() {
-        count.setText(store.players.size() + " من 12 لاعب · اضغط الوجه حتى تغيره");
+        count.setText(store.players.size() + " من 12 لاعب · اضغط الوجه حتى تغيره، وإذا طلع غلط اضغط «ولد/بنت»");
         list.removeAllViews();
         for (int i = 0; i < store.players.size(); i++) {
           final String p = store.players.get(i);
@@ -251,6 +261,12 @@ public class MainActivity extends Ui {
           t.setBackground(shape(color(CARD)));
           t.setPadding(dp(16), dp(12), dp(16), dp(12));
           r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+          boolean girl = store.girl(p);
+          Button kind = button(girl ? "بنت" : "ولد", false, () -> { store.girl(p, !girl); run(); });
+          kind.setTextColor(girl ? 0xffc2407a : 0xff1f66c9);
+          LinearLayout.LayoutParams k = new LinearLayout.LayoutParams(dp(62), dp(50));
+          k.setMarginStart(dp(8));
+          r.addView(kind, k);
           Button del = button("✕", false, () -> { store.players.remove(p); store.savePlayers(); run(); });
           LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(dp(56), dp(50));
           d.setMarginStart(dp(8));

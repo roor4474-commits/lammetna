@@ -56,16 +56,38 @@ final class Store {
   int usedCount() { return used.size(); }
   void clearUsed() { used.clear(); saveUsed(); }
 
-  int face(String player) {
-    int def = players.indexOf(player);
-    return p.getInt("face_" + player, (def < 0 ? 0 : def) % Face.COUNT);
+  /* guessed from the name until someone corrects it */
+  boolean girl(String player) {
+    int set = p.getInt("girl_" + player, -1);
+    return set < 0 ? Names.girl(player) : set == 1;
   }
-  void nextFace(String player) {
+  void girl(String player, boolean yes) { p.edit().putInt("girl_" + player, yes ? 1 : 0).apply(); }
+  /* the characters this player can have: only their own kind, plus what the journey unlocked */
+  private List<Integer> looks(String player) {
+    boolean girl = girl(player);
     List<Integer> looks = new ArrayList<>();
-    for (int i = 0; i < Face.COUNT; i++) looks.add(i);
+    for (int i : girl ? Face.GIRLS : Face.BOYS) looks.add(i);
     if (journey() >= 3) looks.add(Face.NINJA);
     if (journey() >= 6) looks.add(Face.ASTRONAUT);
-    if (journey() >= 12) looks.add(Face.KING);
+    if (journey() >= 12) looks.add(girl ? Face.PRINCESS : Face.KING);
+    return looks;
+  }
+  int face(String player) {
+    int chosen = p.getInt("face_" + player, -1);
+    List<Integer> looks = looks(player);
+    if (looks.contains(chosen)) return chosen;
+    /* players of one kind start with different characters */
+    boolean girl = girl(player);
+    int before = 0;
+    for (String other : players) {
+      if (other.equals(player)) break;
+      if (girl(other) == girl) before++;
+    }
+    int[] own = girl ? Face.GIRLS : Face.BOYS;
+    return own[before % own.length];
+  }
+  void nextFace(String player) {
+    List<Integer> looks = looks(player);
     p.edit().putInt("face_" + player, looks.get((looks.indexOf(face(player)) + 1) % looks.size())).apply();
   }
   int number(String k) { return p.getInt(k, 0); }

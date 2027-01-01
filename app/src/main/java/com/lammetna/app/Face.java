@@ -10,7 +10,9 @@ import android.view.View;
 final class Face extends View {
   static final int COUNT = 12;
   /* prizes of the journey, and the computer's own look */
-  static final int NINJA = 12, ASTRONAUT = 13, KING = 14, ROBOT = 15;
+  static final int NINJA = 12, ASTRONAUT = 13, KING = 14, ROBOT = 15, PRINCESS = 18;
+  /* which of the pictures are men and which are women */
+  static final int[] BOYS = {0, 2, 4, 6, 8, 10, 11}, GIRLS = {1, 3, 5, 7, 9, 16, 17};
   private static final String[] BG = {"#f6c7bd", "#fbdc9d", "#bfe3d3", "#d9cdf0", "#bcdcf5", "#f4c6dd"};
   private final int index;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -32,8 +34,8 @@ final class Face extends View {
   private static void fill(Paint p, String colour) { p.setStyle(Paint.Style.FILL); p.setColor(Color.parseColor(colour)); }
   static void draw(Canvas c, Paint p, float x, float y, float r, int i) { draw(c, p, x, y, r, i, 0, false); }
   static void draw(Canvas c, Paint p, float x, float y, float r, int i, int mood, boolean blink) {
-    fill(p, i >= COUNT ? (i == NINJA ? "#ffd1d1" : i == ASTRONAUT ? "#2b2d5c" : i == KING ? "#ffe9a8" : "#cfe6f2") : BG[i % 6]);
+    fill(p, i == NINJA ? "#ffd1d1" : i == ASTRONAUT ? "#2b2d5c" : i == KING || i == PRINCESS ? "#ffe9a8" : i == ROBOT ? "#cfe6f2" : BG[i % 6]);
     c.drawCircle(x, y, r, p);
-    if (context != null) Pic.draw(context, c, "p" + Math.min(i, ROBOT), x, y + r * .06f, r * 1.72f);
+    if (context != null) Pic.draw(context, c, "p" + i, x, y + r * .06f, r * 1.72f);
   }
 }
