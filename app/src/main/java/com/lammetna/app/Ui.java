@@ -176,9 +176,18 @@ abstract class Ui extends Activity {
     t.setGravity(Gravity.CENTER);
     head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     if (onBack != null) {
-      Button b = button("›", false, onBack);
-      b.setTextSize(32);
-      b.setPadding(0, 0, 0, dp(6));
+      /* drawn, so neither the font nor right-to-left mirroring can turn it around */
+      Button b = dress(new Button(this) {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        @Override protected void onDraw(android.graphics.Canvas c) {
+          float w = getWidth(), h = getHeight();
+          p.setColor(Color.WHITE);
+          p.setStrokeWidth(dp(4));
+          p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+          c.drawLine(w * .40f, h * .5f, w * .58f, h * .32f, p);
+          c.drawLine(w * .40f, h * .5f, w * .58f, h * .68f, p);
+        }
+      }, "‹", false, onBack);
       b.setBackground(round(0x22ffffff, 16));
       b.setTextColor(Color.WHITE);
       b.setElevation(0);

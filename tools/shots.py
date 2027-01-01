@@ -23,14 +23,16 @@ def find(text):
                 return (x1 + x2) // 2, (y1 + y2) // 2
 
 def tap(text, wait=1.5):
-    for attempt in range(5):
+    for attempt in range(6):
         at = find(text)
         if at:
             adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
             time.sleep(wait)
             return True
-        if attempt:
+        if attempt in (1, 2):
             adb('shell', 'input', 'swipe', '500', '1700', '500', '700', '300')
+        elif attempt in (3, 4):
+            adb('shell', 'input', 'swipe', '500', '600', '500', '2000', '200')
         time.sleep(1)
     log.append('not found: ' + text)
     return False
@@ -69,14 +71,20 @@ tap('سترايك'); tap('باص'); shot('10-strike')
 for i in range(3): tap('سترايك', .8)
 for i in range(3): tap('سترايك', .8)
 shot('11-taken')
-# finish round one, then the auction and the bell
-for step in range(30):
+# finish round one: strike until a result card shows, then go on, until the auction opens
+def top():
+    adb('shell', 'input', 'swipe', '500', '600', '500', '2000', '150'); time.sleep(.8)
+for step in range(24):
     if find('+1'): break
-    if not tap('سترايك', .6): tap('يلا', .8)
+    at = find('سترايك')
+    if at:
+        adb('shell', 'input', 'tap', str(at[0]), str(at[1])); time.sleep(.8)
+    elif not tap('يلا', 1):
+        top()
 tap('+1'); shot('12-auction'); tap('اشتغل'); shot('13-ready'); tap('ابدأ الوقت'); shot('14-counting')
-for step in range(40):
+for step in range(30):
     if find('وضع الجرس'): break
-    tap('يلا', 2)
+    top(); tap('يلا', 2)
 shot('15-bell'); tap('وضع الجرس'); shot('16-buzzer')
 home(); tap('وجه لوجه'); tap('يلا', 3); shot('17-duel')
 

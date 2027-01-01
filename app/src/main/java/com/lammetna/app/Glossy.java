@@ -24,6 +24,8 @@ final class Glossy extends Drawable {
     p.setShader(new LinearGradient(0, t, 0, b - lip, Draw.mix(colour, 0xffffffff, .20f), colour, Shader.TileMode.CLAMP));
     c.drawRoundRect(l, t, r, b - lip, radius, radius, p);
     p.setShader(null);
+    /* a shine suits a button; on a large panel it reads as a grey box */
+    if (b - t > radius * 4.5f) return;
     p.setColor(0x2effffff);
     c.drawRoundRect(l + radius * .45f, t + lip * .45f, r - radius * .45f, t + (b - t) * .30f, radius * .6f, radius * .6f, p);
   }
