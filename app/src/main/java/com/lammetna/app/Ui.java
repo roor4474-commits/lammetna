@@ -175,7 +175,7 @@ abstract class Ui extends Activity {
     t.setGravity(Gravity.CENTER);
     head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     if (onBack != null) {
-      Button b = button("‹", false, onBack);
+      Button b = button("›", false, onBack);
       b.setTextSize(32);
       b.setPadding(0, 0, 0, dp(6));
       b.setBackground(round(0x22ffffff, 16));

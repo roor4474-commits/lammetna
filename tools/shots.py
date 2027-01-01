@@ -8,16 +8,18 @@ log, taken = [], []
 def adb(*a):
     return subprocess.run(['adb', *a], capture_output=True).stdout
 
-def find(text, bar=False):
+def find(text):
     adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
     try:
         root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/u.xml'))
     except ET.ParseError:
         return None
+    bar = any('بطل اللمة' in n.get('text', '') for n in root.iter('node'))
     for n in root.iter('node'):
         if text in n.get('text', ''):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-            if y2 - y1 > 8 and (y1 + y2) // 2 < 1960:
+            limit = 1960 if bar else 2200
+            if y2 - y1 > 8 and (y1 + y2) // 2 < limit:
                 return (x1 + x2) // 2, (y1 + y2) // 2
 
 def tap(text, wait=1.5):
