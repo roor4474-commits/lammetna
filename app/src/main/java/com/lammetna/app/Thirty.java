@@ -179,19 +179,19 @@ final class Thirty {
     hero.setOrientation(LinearLayout.VERTICAL);
     hero.setBackground(box(ui.color(Ui.CARD), 0xffffc83d, 28));
     hero.setElevation(ui.dp(5));
-    hero.setPadding(ui.dp(18), ui.dp(20), ui.dp(18), ui.dp(22));
+    hero.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(14));
     View art = new View(ui) {
-      @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), ui.dp(130)); }
+      @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), ui.dp(84)); }
       @Override protected void onDraw(Canvas c) { Pic.draw(ui, c, icon, getWidth() / 2f, getHeight() / 2f, getHeight()); }
     };
     hero.addView(art, new LinearLayout.LayoutParams(-1, -2));
     TextView h = ui.label(title.replaceFirst("\\s*[^\\p{L}\\p{N}!]+$", ""), 26, ui.color(Ui.TEXT));
     h.setTypeface(Pic.bold(ui));
     h.setGravity(Gravity.CENTER);
-    hero.addView(h, space(10));
-    TextView b = ui.label(body, 16, ui.color(Ui.MUTED));
+    hero.addView(h, space(6));
+    TextView b = ui.label(body, 15, ui.color(Ui.MUTED));
     b.setGravity(Gravity.CENTER);
-    hero.addView(b, space(8));
+    hero.addView(b, space(4));
     ui.page.addView(hero, space(12));
     ui.pop(hero);
     action(null, "يلا", Ui.ACCENT, go);
@@ -244,7 +244,7 @@ final class Thirty {
   }
   /* ---------- 1: what do you know ---------- */
   private void round1(int q) {
-    if (q >= 3) { intro("الجولة 2: المزاد 💰", "كل واحد يگول شكد يگدر يعدد، ويتزايدون لحد ما واحد يگول للثاني «اشتغل».\nوقدامه 30 ثانية يعددهن.", () -> round2(0)); return; }
+    if (q >= 3) { stage = 1; intro("الجولة 2: المزاد 💰", "كل واحد يگول شكد يگدر يعدد، ويتزايدون لحد ما واحد يگول للثاني «اشتغل».\nوقدامه 30 ثانية يعددهن.", () -> round2(0)); return; }
     if (q == 0) { intro("الجولة 1: ماذا تعرف 🧠", "بالدور، كل واحد يعطي شغلة. ثلاث سترايكات يخسر السؤال.\nولكل واحد باص واحد بكل سؤال. ثلاث أسئلة.\nإذا خلصتوا كل الأجوبة، كل واحد ياخذ نقطة.\n\nالحكم يضغط على الجواب اللي ينگال.", () -> ask1(0)); return; }
     ask1(q);
   }
@@ -293,7 +293,7 @@ final class Thirty {
 
   /* ---------- 2: auction ---------- */
   private void round2(int q) {
-    if (q >= 3) { intro("الجولة 3: الجرس 🔔", "10 أسئلة سريعة. أسرع واحد يجاوب صح ياخذ النقطة.", () -> quiz(false, 0)); return; }
+    if (q >= 3) { stage = 2; intro("الجولة 3: الجرس 🔔", "10 أسئلة سريعة. أسرع واحد يجاوب صح ياخذ النقطة.", () -> quiz(false, 0)); return; }
     bid(q, topic("t2"), 0, -1);
   }
   private void bid(int q, Lists.Topic topic, int amount, int leader) {
@@ -354,6 +354,7 @@ final class Thirty {
   private void quiz(boolean hard, int q) {
     int total = hard ? 5 : 10;
     if (q >= total) {
+      stage = hard ? 4 : 3;
       if (!hard) intro("الجولة 4: المستحيل 🤯", "5 أسئلة أصعب، وأسرع جواب صح ياخذ النقطة.", () -> quiz(true, 0));
       else intro("الجولة 5: التعويض 🔁", "3 ألغاز، تنكشف المعلومات وحدة وحدة. كل لغز بنقطتين.", () -> riddle(0));
       return;

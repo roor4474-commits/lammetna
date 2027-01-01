@@ -91,14 +91,14 @@ def top():
 # finish round one: "يلا" first, the result card also says "سترايكات"
 for step in range(40):
     if find('+1'): break
-    at = find('يلا', 'exact') or find('سترايك', 'end')
+    at = find('يلا', 'exact') or find('سترايك', 'end') or seek('يلا', 'exact')
     if at: press(at)
     else: top()
 tap('+1'); shot('12-auction'); tap('اشتغل'); shot('13-ready'); tap('ابدأ الوقت'); shot('14-counting')
 time.sleep(32); shot('15-time-up')
 for step in range(30):
     if find('وضع الجرس'): break
-    at = find('يلا', 'exact')
+    at = seek('يلا', 'exact')
     if at: press(at)
     elif find('ابدأ الوقت'): press(find('ابدأ الوقت'), 33)
     else:
@@ -110,7 +110,7 @@ press((540, 1700), 1.5); shot('18-judge')
 tap('✅ صح')
 for step in range(40):
     if find('المعلومة'): break
-    at = find('يلا', 'exact') or seek('محد عرف')
+    at = seek('محد عرف') or seek('يلا', 'exact')
     if at: press(at)
     else: top()
 shot('19-riddle')

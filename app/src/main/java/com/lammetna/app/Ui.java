@@ -269,6 +269,8 @@ abstract class Ui extends Activity {
   TextView label(String s, int size, int colour) {
     TextView t = new TextView(this);
     t.setText(s);
+    /* a Latin name at the start must not flip the sentence */
+    t.setTextDirection(View.TEXT_DIRECTION_RTL);
     t.setTextSize(size);
     t.setTextColor(colour);
     t.setTypeface(Pic.regular(this));
