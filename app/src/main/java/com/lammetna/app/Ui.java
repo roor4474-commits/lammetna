@@ -104,6 +104,7 @@ abstract class Ui extends Activity {
     page = new LinearLayout(this);
     page.setOrientation(LinearLayout.VERTICAL);
     page.setPadding(dp(16), dp(14), dp(16), dp(28));
+    page.setClipToPadding(false);
     scroll.removeAllViews();
     scroll.setBackgroundColor(0);
     scroll.addView(page);
@@ -174,7 +175,7 @@ abstract class Ui extends Activity {
     t.setGravity(Gravity.CENTER);
     head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     if (onBack != null) {
-      Button b = button("‹", false, onBack);
+      Button b = button("›", false, onBack);
       b.setTextSize(32);
       b.setPadding(0, 0, 0, dp(6));
       b.setBackground(round(0x22ffffff, 16));

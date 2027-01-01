@@ -44,7 +44,7 @@ final class Fx extends View {
       case "four": return new String[]{"#c83c3c", "●", "○", "●"};
       case "ludo": return new String[]{"#4f6bd6", "🎲", "★", "♟"};
       case "artist": return new String[]{"#c2557a", "🎨", "●", "🖌️"};
-      default: return new String[]{"#d8796a", "●", "✦", "○"};
+      default: return new String[]{"#5a9a5f", "●", "✦", "○"};
     }
   }
   private static int alpha(int colour, int a) { return (colour & 0x00ffffff) | (a << 24); }

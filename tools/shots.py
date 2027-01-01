@@ -49,9 +49,10 @@ def home():
 
 start()
 shot('01-start')
-tap('الإعدادات'); shot('02-settings')
+tap('الإعدادات'); shot('02-settings'); tap('أخضر')
 start()
 tap('يلا نبلش'); tap('تخطي')
+tap('اكتب اسم اللاعب')
 for name in ('Ali', 'Sara', 'Omar', 'Noor', 'Zaid'):
     adb('shell', 'input', 'text', name); adb('shell', 'input', 'keyevent', '66'); time.sleep(.7)
 adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
