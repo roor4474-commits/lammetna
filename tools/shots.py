@@ -65,19 +65,19 @@ def home():
     start()
     tap('يلا نبلش', 2)
 
-# a tablet held sideways
-adb('shell', 'wm', 'size', '2560x1600'); adb('shell', 'wm', 'density', '320')
-adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
-adb('shell', 'settings', 'put', 'system', 'user_rotation', '0')
-time.sleep(5)
-start(); shot('01-splash')
-tap('يلا نبلش'); tap('تخطي')
+# a tablet: walk the screens upright, then turn each one sideways without leaving it
+def tablet(wide):
+    adb('shell', 'wm', 'size', '2560x1600' if wide else '1600x2560'); time.sleep(5)
+def both(name):
+    shot(name + '-tall'); tablet(True); shot(name + '-wide'); tablet(False)
+adb('shell', 'wm', 'density', '320'); tablet(False)
+start(); tap('يلا نبلش'); tap('تخطي')
 tap('اكتب اسم اللاعب')
 for name in ('Ali', 'Sara', 'Omar', 'Noor'):
     adb('shell', 'input', 'text', name); adb('shell', 'input', 'keyevent', '66'); time.sleep(.7)
-adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); shot('02-players')
-home(); shot('03-home'); tap('شفرة الصدى'); tap('يلا', 3); shot('04-echo')
-adb('shell', 'wm', 'size', '1600x2560'); time.sleep(5); shot('05-turned-upright')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5)
+home(); both('1-home'); tap('شفرة الصدى'); tap('يلا', 3); both('2-echo')
+tap('ابدأ اللعبة'); tap('اعرض'); both('3-words')
 
 # two contact sheets are enough to review everything
 for i in range(0, len(taken), 8):
