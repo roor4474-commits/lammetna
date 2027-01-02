@@ -77,12 +77,12 @@ final class Echo {
           c.drawCircle(x, y, 4 * u, p);
           c.drawRoundRect(x - 6 * u, y + 4.5f * u, x + 6 * u, y + 15 * u, 6 * u, 6 * u, p);
         }
-        Glossy.paint(c, p, dark, 10 * u, 34 * u, 90 * u, 50 * u, 5 * u, 1.5f * u);
+        Glossy.paint(c, p, dark, 10 * u, 34 * u, 90 * u, 50 * u, 3 * u, 1.5f * u);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xffffffff);
         p.setTextSize(10 * u);
         c.drawText("شفرة الصدى", 50 * u, 45 * u, p);
-        Glossy.paint(c, p, 0xfff2b92e, 17 * u, 49 * u, 83 * u, 58 * u, 3.5f * u, u);
+        Glossy.paint(c, p, 0xfff2b92e, 17 * u, 49 * u, 83 * u, 58 * u, 1.8f * u, u);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xff3a2a10);
         p.setTextSize(4.6f * u);
@@ -180,7 +180,7 @@ final class Echo {
     TextView t = ui.label("💡 " + title + "\n" + sub, 24, 0xff3a2a10);
     t.setTypeface(Pic.bold(ui));
     t.setGravity(android.view.Gravity.CENTER);
-    t.setBackground(new Glossy(0xffffe3ad, ui.dp(24), ui.dp(4)));
+    t.setBackground(new Glossy(0xffffe3ad, ui.dp(18), ui.dp(4)));
     t.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(14));
     ui.page.addView(t, space(12));
   }
@@ -221,6 +221,7 @@ final class Echo {
       String err = Logic.badClue(in.getText().toString(), secret);
       if (!err.isEmpty()) { ui.toast(err.replace("الكلمتين", "الكلمات")); return; }
       clue = in.getText().toString().trim();
+      ((android.view.inputmethod.InputMethodManager) ui.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(in.getWindowToken(), 0);
       games.handoff(guesser(), this::guess);
     });
     /* new words only before a clue was ever shown, or the change button would reroll the board */

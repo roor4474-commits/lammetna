@@ -35,7 +35,7 @@ final class Tile extends Button {
     p.setTextAlign(Paint.Align.CENTER);
     int face = on ? ui.color(Ui.ACCENT) : colour;
     boolean pale = face == ui.color(Ui.CARD);
-    Glossy.paint(c, p, face, 0, 0, w, h, ui.dp(18), lip);
+    Glossy.paint(c, p, face, 0, 0, w, h, ui.dp(kind == CELL ? 12 : 18), lip);
     p.setStyle(Paint.Style.FILL);
     p.setColor(pale ? ui.color(Ui.TEXT) : 0xffffffff);
     if (kind == CELL) {

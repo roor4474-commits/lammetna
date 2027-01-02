@@ -73,7 +73,7 @@ for name in ('Ali', 'Sara', 'Omar', 'Noor'):
 adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
 home(); tap('شفرة الصدى'); shot('01-pick'); tap('يلا', 3); shot('02-intro')
 tap('ابدأ اللعبة'); shot('03-handoff'); tap('اعرض'); shot('04-give')
-tap('اكتب التلميح'); adb('shell', 'input', 'text', 'hint'); adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
+tap('اكتب التلميح'); adb('shell', 'input', 'text', 'hint'); adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5)
 tap('ثبّت'); tap('اعرض'); shot('05-guess')
 for x, y in ((150, 1150), (420, 1150), (690, 1150)):
     press((x, y), .6)

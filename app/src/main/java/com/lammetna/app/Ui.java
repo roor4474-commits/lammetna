@@ -66,6 +66,8 @@ abstract class Ui extends Activity {
   String theme() {
     String t = store.theme();
     if (!t.equals("auto")) return t;
+    /* شفرة الصدى keeps its cream look at night unless a theme was chosen */
+    if ("echo".equals(scene)) return "green";
     int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
     return hour >= 6 && hour < 18 ? "green" : "night";
   }
