@@ -41,6 +41,7 @@ final class Echo {
 
   /* ---------- the first screen ---------- */
   void intro() {
+    ui.fresh();
     ui.screen("شفرة الصدى", games::quit);
     ui.page.addView(hero(), space(0));
     ui.card("واحد من الفريق ينطي تلميح بكلمة وحدة،\nوشريكه يطلع 3 كلمات من 16 خلال دقيقة.\nأول فريق يوصل " + GOAL + " يفوز.");
@@ -277,6 +278,7 @@ final class Echo {
     /* both teams get the same number of turns before anyone wins */
     boolean over = turn % 2 == 0 && Math.max(score[0], score[1]) >= GOAL && score[0] != score[1];
     if (hit > 0) ui.sound.win(); else ui.sound.bad();
+    ui.fresh();
     ui.screen("شفرة الصدى", games::quit);
     final int found = hit;
     View cup = new View(ui) {

@@ -84,6 +84,8 @@ abstract class Ui extends Activity {
   }
   int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
+  /* the next screen starts at its top, even under the same title */
+  void fresh() { lastTitle = null; }
   void screen(String title, Runnable onBack) {
     stopClock();
     back = onBack;
