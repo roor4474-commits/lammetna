@@ -66,9 +66,9 @@ def home():
     tap('يلا نبلش', 2)
 
 # a tablet held sideways
-adb('shell', 'wm', 'size', '1600x2560'); adb('shell', 'wm', 'density', '320')
+adb('shell', 'wm', 'size', '2560x1600'); adb('shell', 'wm', 'density', '320')
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
-adb('shell', 'settings', 'put', 'system', 'user_rotation', '1')
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '0')
 time.sleep(5)
 start(); shot('01-splash')
 tap('يلا نبلش'); tap('تخطي')
@@ -77,7 +77,7 @@ for name in ('Ali', 'Sara', 'Omar', 'Noor'):
     adb('shell', 'input', 'text', name); adb('shell', 'input', 'keyevent', '66'); time.sleep(.7)
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); shot('02-players')
 home(); shot('03-home'); tap('شفرة الصدى'); tap('يلا', 3); shot('04-echo')
-adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(4); shot('05-turned-upright')
+adb('shell', 'wm', 'size', '1600x2560'); time.sleep(5); shot('05-turned-upright')
 
 # two contact sheets are enough to review everything
 for i in range(0, len(taken), 8):
