@@ -65,61 +65,19 @@ def home():
     start()
     tap('يلا نبلش', 2)
 
-start()
-shot('01-start')
-tap('الإعدادات'); shot('02-settings'); tap('أخضر')
-start()
+# a tablet held sideways
+adb('shell', 'wm', 'size', '1600x2560'); adb('shell', 'wm', 'density', '320')
+adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '1')
+time.sleep(5)
+start(); shot('01-splash')
 tap('يلا نبلش'); tap('تخطي')
 tap('اكتب اسم اللاعب')
-for name in ('Ali', 'Sara', 'Omar', 'Noor', 'Zaid'):
+for name in ('Ali', 'Sara', 'Omar', 'Noor'):
     adb('shell', 'input', 'text', name); adb('shell', 'input', 'keyevent', '66'); time.sleep(.7)
-adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
-shot('03-players')
-home(); shot('04-home')
-adb('shell', 'input', 'swipe', '500', '1700', '500', '500', '400'); time.sleep(1); shot('05-home-more')
-
-home(); tap('تحدي 30'); tap('يلا', 3); shot('06-versus')
-tap('اختاروا الأقسام'); tap('اختار الكل'); shot('07-sections')
-tap('يلا نبدي'); shot('08-round-intro'); tap('يلا'); shot('09-what-you-know')
-tap('سترايك'); tap('باص'); shot('10-strike')
-for i in range(3): tap('سترايك', .8)
-for i in range(3): tap('سترايك', .8)
-shot('11-taken')
-def top():
-    adb('shell', 'input', 'swipe', '500', '600', '500', '2000', '150'); time.sleep(.8)
-
-# finish round one: "يلا" first, the result card also says "سترايكات"
-for step in range(40):
-    if find('+1'): break
-    at = find('يلا', 'exact') or find('سترايك', 'end') or seek('يلا', 'exact')
-    if at: press(at)
-    else: top()
-tap('+1'); shot('12-auction'); tap('اشتغل'); shot('13-ready'); tap('ابدأ الوقت'); shot('14-counting')
-time.sleep(32); shot('15-time-up')
-for step in range(30):
-    if find('وضع الجرس'): break
-    at = seek('يلا', 'exact')
-    if at: press(at)
-    elif find('ابدأ الوقت'): press(find('ابدأ الوقت'), 33)
-    else:
-        at = seek('اشتغل') or seek('+1')
-        if at: press(at)
-        else: top()
-shot('16-bell'); tap('وضع الجرس'); shot('17-buzzer')
-press((540, 1700), 1.5); shot('18-judge')
-tap('✅ صح')
-for step in range(40):
-    if find('المعلومة'): break
-    at = seek('محد عرف') or seek('يلا', 'exact')
-    if at: press(at)
-    else: top()
-shot('19-riddle')
-for step in range(5):
-    at = seek('محد عرف')
-    if not at: break
-    press(at, 2)
-shot('20-champion')
-home(); tap('وجه لوجه'); tap('يلا', 3); shot('21-duel')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); shot('02-players')
+home(); shot('03-home'); tap('شفرة الصدى'); tap('يلا', 3); shot('04-echo')
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(4); shot('05-turned-upright')
 
 # two contact sheets are enough to review everything
 for i in range(0, len(taken), 8):

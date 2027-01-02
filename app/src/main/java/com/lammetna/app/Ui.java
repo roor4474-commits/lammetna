@@ -57,6 +57,9 @@ abstract class Ui extends Activity {
     voice = new Voice(this);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    /* phones stay upright; a tablet turns whichever way it is held */
+    if (getResources().getConfiguration().smallestScreenWidthDp < 600)
+      setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
   }
   @Override protected void onResume() { super.onResume(); sound.music(true); sound.resumeAmbient(); }
   @Override protected void onPause() { super.onPause(); voice.stop(); sound.music(false); sound.pauseAmbient(); }
@@ -106,13 +109,13 @@ abstract class Ui extends Activity {
     /* drop confetti and overlays left from the previous screen */
     while (frame.getChildCount() > 2) frame.removeViewAt(2);
     backdrop.set(scene, color(BG), theme());
-    page = new LinearLayout(this);
+    page = new Column(this, dp(600));
     page.setOrientation(LinearLayout.VERTICAL);
     page.setPadding(dp(16), dp(14), dp(16), dp(28));
     page.setClipToPadding(false);
     scroll.removeAllViews();
     scroll.setBackgroundColor(0);
-    scroll.addView(page);
+    scroll.addView(page, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
     if (!same) {
       scroll.scrollTo(0, 0);
       page.setAlpha(0);
@@ -126,7 +129,8 @@ abstract class Ui extends Activity {
     if (title != null) header(title, onBack);
   }
   void bottomBar(String[] items, Runnable[] go) {
-    LinearLayout bar = row();
+    LinearLayout bar = new Column(this, dp(600));
+    bar.setGravity(Gravity.CENTER_VERTICAL);
     GradientDrawable g = new GradientDrawable();
     g.setColor(color(HEAD));
     float r = dp(24);
@@ -144,7 +148,7 @@ abstract class Ui extends Activity {
       b.setElevation(0);
       bar.addView(b, new LinearLayout.LayoutParams(0, dp(66), 1));
     }
-    frame.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+    frame.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
   }
   /* the colour of the game being played */
   int tone() { return Art.has(scene) ? Art.tint(scene) : color(ACCENT); }
