@@ -44,8 +44,8 @@ final class Artist {
     word = picked.text; category = picked.tags;
     faker = Logic.any(ps);
     games.reveal(ps, 0, p -> {
-      if (p.equals(faker)) ui.flipCard("🕶️", "إنت الرسام المزيف", "التصنيف: " + category + "\nقلّدهم ولا تنكشف", "#3d3a55");
-      else ui.flipCard("🎨", word, "التصنيف: " + category, "#a8506b");
+      if (p.equals(faker)) ui.flipCard("r_spy", "إنت الرسام المزيف", "التصنيف: " + category + "\nقلّدهم ولا تنكشف", Stage.VIOLET);
+      else ui.flipCard("r_citizen", word, "ارسم هذا الشي 🎨\nالتصنيف: " + category, Stage.RED);
     }, this::turn);
   }
   private int colourOf(String player) { return Color.parseColor(Snake.COL[ps.indexOf(player) % Snake.COL.length]); }

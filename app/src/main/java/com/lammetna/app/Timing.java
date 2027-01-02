@@ -93,8 +93,8 @@ final class Timing {
     order = Logic.shuffled(ps);
     times.clear();
     games.reveal(ps, 0, p -> {
-      if (p.equals(faker)) ui.flipCard("🕶️", "إنت الإمبوستر", "الوقت بين " + LOW + " و" + HIGH + " ثانية\nلا تعبره ولا تنكشف", "#3d3a55");
-      else ui.flipCard("⌛", target + " ثانية", "وقّف قبلها أو عليها، ولا تگول الرقم", "#2f8a72");
+      if (p.equals(faker)) ui.flipCard("r_spy", "إنت الإمبوستر", "الوقت بين " + LOW + " و" + HIGH + " ثانية\nلا تعبره ولا تنكشف", Stage.VIOLET);
+      else ui.flipCard("r_citizen", target + " ثانية", "وقّف قبلها أو عليها، ولا تگول الرقم ⌛", Stage.GREEN);
     }, () -> turn(0));
   }
   private void turn(int i) {

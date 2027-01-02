@@ -1,10 +1,5 @@
 package com.lammetna.app;
 
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import java.util.*;
@@ -183,38 +178,13 @@ final class Duel {
     ui.wide("الجولة الجاية", true, this::deal);
   }
 
-  /* a collector's card: shirt, name, country, position and clubs */
+  /* the card of the player to be guessed: name on the ribbon, what is known about him under it */
   private void card(String[] c) {
-    View v = new View(ui) {
-      final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-      @Override protected void onMeasure(int w, int h) { int s = MeasureSpec.getSize(w); setMeasuredDimension(s, Math.round(s * .9f)); }
-      @Override protected void onDraw(Canvas canvas) {
-        float u = getWidth() / 100f;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0xffd9a441);
-        canvas.drawRoundRect(0, 0, 100 * u, 90 * u, 7 * u, 7 * u, p);
-        p.setColor(0xff1d1833);
-        canvas.drawRoundRect(2 * u, 2 * u, 98 * u, 88 * u, 6 * u, 6 * u, p);
-        float[][] shirt = {{40, 8}, {26, 13}, {18, 26}, {28, 31}, {32, 26}, {32, 52}, {68, 52}, {68, 26}, {72, 31}, {82, 26}, {74, 13}, {60, 8}, {55, 13}, {45, 13}};
-        Path path = new Path();
-        for (int i = 0; i < shirt.length; i++) if (i == 0) path.moveTo(shirt[i][0] * u, shirt[i][1] * u); else path.lineTo(shirt[i][0] * u, shirt[i][1] * u);
-        path.close();
-        p.setColor(Color.parseColor(Snake.COL[(c[0].hashCode() & 0x7fffffff) % 8]));
-        canvas.drawPath(path, p);
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(Color.WHITE);
-        line(canvas, p, "⚽", 37 * u, 15 * u, u);
-        line(canvas, p, c[0], 64 * u, 10 * u, u);
-        line(canvas, p, c[1].isEmpty() ? "لاعب من اختياركم" : c[1] + "  ·  " + c[2], 73 * u, 5.5f * u, u);
-        p.setColor(0xffffd54f);
-        line(canvas, p, c[3], 82 * u, 4.6f * u, u);
-      }
-      private void line(Canvas canvas, Paint paint, String text, float y, float size, float u) {
-        paint.setTextSize(size);
-        while (paint.measureText(text) > 92 * u && size > 2.5f * u) paint.setTextSize(size -= u * .25f);
-        canvas.drawText(text, 50 * u, y, paint);
-      }
-    };
-    ui.page.addView(v, new LinearLayout.LayoutParams(-1, -2));
+    Stage v = ui.stage();
+    v.art = "r_vs";
+    v.title = c[0];
+    v.sub = c[1].isEmpty() ? "لاعب من اختياركم ⚽" : c[1] + "  ·  " + c[2] + "\n" + c[3];
+    v.colour = Stage.RED;
+    v.flash();
   }
 }

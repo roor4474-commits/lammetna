@@ -235,7 +235,10 @@ final class Solo {
     ui.grid(Arrays.asList(c[1], c[2], c[3]), 1, null, i -> {
       boolean right = i == Integer.parseInt(c[4]);
       ui.screen("🔦 الحقيقة", after);
-      ui.flipCard(right ? "✅" : "❌", c[1 + Integer.parseInt(c[4])], right ? "كشفته يا محقق!" : "لا، مو هذا اللي اخترته", right ? "#2f8a72" : "#8e2f3f");
+      ui.flipCard(right ? "r_cup" : "r_spy", c[1 + Integer.parseInt(c[4])], right ? "كشفته يا محقق!" : "لا، مو هذا اللي اخترته", right ? Stage.GREEN : Stage.RED);
+      /* an answer, not a secret: shown at once */
+      ui.secret.covered = false;
+      ui.secret.flash();
       ui.card(c[5]);
       if (right) ui.sound.win(); else ui.sound.bad();
       result.accept(right ? 1 : 0);

@@ -28,8 +28,14 @@ final class Games {
     handoff(ps.get(i), () -> {
       ui.screen(null, this::quit);
       ui.muted(ps.get(i));
+      ui.secret = null;
       card.accept(ps.get(i));
-      ui.wide("حفظت، اخفيه", true, () -> reveal(ps, i + 1, card, done));
+      android.widget.Button hide = ui.wide("حفظت، اخفيه", true, () -> reveal(ps, i + 1, card, done));
+      /* nothing to memorise until the card has been turned over */
+      if (ui.secret != null) {
+        hide.setVisibility(android.view.View.INVISIBLE);
+        ui.secret.onOpen = () -> hide.setVisibility(android.view.View.VISIBLE);
+      }
     });
   }
   private void result(String title, String body, Runnable again) {
@@ -85,8 +91,7 @@ final class Games {
       reveal(ps, 0, p -> {
         String r = role.get(p), mates = "";
         if (r.equals(MAF) && m > 1) { List<String> others = mafiaAlive(); others.remove(p); mates = "جماعتك: " + join(others); }
-        String[] face = r.equals(MAF) ? new String[]{"🔪", "مافيا", "#8e2f3f"} : r.equals(DOC) ? new String[]{"💉", "دكتور", "#2f8a72"} : r.equals(DET) ? new String[]{"🔎", "محقق", "#35629c"} : new String[]{"🙂", "مواطن", "#b07a2c"};
-        ui.flipCard(face[0], face[1], mates, face[2]);
+        ui.flipCard(Stage.roleArt(r), r.substring(0, r.indexOf(' ')), mates, Stage.roleColour(r));
       }, this::nightStart);
     }
     void nightStart() {
@@ -124,7 +129,12 @@ final class Games {
           if (r.equals(DOC)) saved = t;
           if (r.equals(DET) && role.get(t).equals(MAF)) ui.store.addStat("detective", Collections.singletonList(p));
           ui.screen(null, Games.this::quit);
-          ui.big(r.equals(DET) ? (role.get(t).equals(MAF) ? t + " من المافيا 🔪" : t + " مو مافيا ✅") : "تسجّل اختيارك");
+          if (r.equals(DET)) {
+            boolean guilty = role.get(t).equals(MAF);
+            ui.flipCard(guilty ? "r_mafia" : "r_citizen", t, guilty ? "من المافيا 🔪" : "مو مافيا ✅", guilty ? Stage.RED : Stage.GREEN);
+            ui.secret.covered = false;
+            ui.secret.flash();
+          } else ui.big("تسجّل اختيارك");
           ui.wide("تم، اخفي", true, () -> act(i + 1));
         });
       });
@@ -205,8 +215,8 @@ final class Games {
     for (int i = 0; i < ps.size(); i++) job.put(ps.get(i), jobs.get(i));
     String first = Logic.any(ps);
     reveal(ps, 0, p -> {
-      if (spies.contains(p)) ui.flipCard("🥷", "إنت الجاسوس", "حاول تعرف المكان", "#3d3a55");
-      else ui.flipCard("📍", place.text, "دورك: " + job.get(p), "#2f8a72");
+      if (spies.contains(p)) ui.flipCard("r_spy", "إنت الجاسوس", "حاول تعرف المكان", Stage.VIOLET);
+      else ui.flipCard("r_citizen", place.text, "المكان 📍\nدورك: " + job.get(p), Stage.GREEN);
     }, () -> {
       ui.screen("🥷 الأسئلة", this::quit);
       TextView t = ui.big("");
@@ -273,8 +283,8 @@ final class Games {
     String out = Logic.any(ps);
     List<String> order = Logic.shuffled(ps);
     reveal(ps, 0, p -> {
-      if (p.equals(out)) ui.flipCard("🤷", "إنت برة السالفة", "التصنيف: " + cat.name, "#c0573e");
-      else ui.flipCard(cat.icon, word.text, cat.name, "#35629c");
+      if (p.equals(out)) ui.flipCard("r_spy", "إنت برة السالفة", "التصنيف: " + cat.name, Stage.VIOLET);
+      else ui.flipCard("r_citizen", word.text, "هاي السالفة " + cat.icon + "\n" + cat.name, Stage.BLUE);
     }, () -> outAsk(ps, order, 0, () -> outVote(ps, 0, new HashMap<>(), out, word, pool, sc)));
   }
   private void outAsk(List<String> ps, List<String> order, int q, Runnable vote) {

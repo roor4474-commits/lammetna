@@ -21,7 +21,7 @@ final class Pic {
   static Bitmap get(Context c, String name) {
     Bitmap b = cache.get(name);
     if (b == null) {
-      try (InputStream in = c.getAssets().open("e/" + name + ".png")) {
+      try (InputStream in = c.getAssets().open("e/" + name + (name.startsWith("r_") ? ".webp" : ".png"))) {
         b = BitmapFactory.decodeStream(in);
         cache.put(name, b);
       } catch (Exception ignored) { }

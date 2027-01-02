@@ -401,39 +401,23 @@ abstract class Ui extends Activity {
     }.run();
   }
   void announce(String key) { if (store.flag("voice")) voice.play(key); }
-  /* a playing card that flips over to show a secret */
-  void flipCard(String emoji, String title, String sub, String colour) {
-    LinearLayout card = new LinearLayout(this);
-    card.setOrientation(LinearLayout.VERTICAL);
-    card.setGravity(Gravity.CENTER);
-    card.setPadding(dp(18), dp(28), dp(18), dp(28));
-    GradientDrawable g = new GradientDrawable();
-    g.setColor(Color.parseColor(colour));
-    g.setCornerRadius(dp(26));
-    g.setStroke(dp(6), Color.parseColor("#fffdf8"));
-    card.setBackground(g);
-    for (String[] part : new String[][]{{emoji, "76"}, {title, "30"}, {sub, "17"}}) {
-      if (part[0].isEmpty()) continue;
-      TextView t = label(part[0], Integer.parseInt(part[1]), Color.WHITE);
-      t.setGravity(Gravity.CENTER);
-      if (part[1].equals("30")) t.setTypeface(Pic.bold(this));
-      card.addView(t, new LinearLayout.LayoutParams(-1, -2));
-    }
+  /* the card of the secret on screen, face down until it is held */
+  Stage secret;
+  void flipCard(String art, String title, String sub, int colour) {
+    Stage card = stage();
+    card.art = art;
+    card.title = title;
+    card.sub = sub;
+    card.colour = colour;
+    card.covered = true;
+    secret = card;
+  }
+  Stage stage() {
+    Stage card = new Stage((MainActivity) this);
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-    p.topMargin = dp(16);
+    p.topMargin = dp(8);
     page.addView(card, p);
-    card.setCameraDistance(dp(8000));
-    /* the same drum roll and shake for every role, so nothing leaks to the table */
-    card.setVisibility(View.INVISIBLE);
-    TextView wait = muted("🥁 ...");
-    sound.drum();
-    card.postDelayed(() -> {
-      wait.setText("");
-      card.setVisibility(View.VISIBLE);
-      card.setRotationY(90);
-      card.animate().rotationY(0).setDuration(320).start();
-      shake();
-    }, 500);
+    return card;
   }
   void face(String player, int size) { face(player, size, 0); }
   int faceOf(String player) { return player.equals(BOT) ? Face.ROBOT : store.face(player); }
