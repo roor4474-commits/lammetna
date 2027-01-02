@@ -7,7 +7,7 @@ import android.widget.Button;
 /* every drawn button of تحدي 30. The view text stays the plain label, for screen readers. */
 final class Tile extends Button {
   /* ACTION: icon beside label. ANSWER: numbered chip. PICK: big icon over label, can be ticked. */
-  static final int ACTION = 0, ANSWER = 1, PICK = 2;
+  static final int ACTION = 0, ANSWER = 1, PICK = 2, CELL = 3;
   private final Ui ui;
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final int kind, colour, number;
@@ -22,7 +22,7 @@ final class Tile extends Button {
   Tile on(boolean value) { on = value; invalidate(); return this; }
   @Override protected void onMeasure(int w, int h) {
     int width = MeasureSpec.getSize(w);
-    setMeasuredDimension(width, kind == PICK ? Math.min(ui.dp(140), Math.round(width * .78f)) : kind == ANSWER ? ui.dp(60) : ui.dp(72));
+    setMeasuredDimension(width, kind == PICK ? Math.min(ui.dp(140), Math.round(width * .78f)) : kind == ANSWER ? ui.dp(60) : kind == CELL ? ui.dp(66) : ui.dp(72));
   }
   private void words(Canvas c, float x, float y, float max, float size) {
     p.setTextSize(size);
@@ -38,7 +38,9 @@ final class Tile extends Button {
     Glossy.paint(c, p, face, 0, 0, w, h, ui.dp(18), lip);
     p.setStyle(Paint.Style.FILL);
     p.setColor(pale ? ui.color(Ui.TEXT) : 0xffffffff);
-    if (kind == ANSWER) {
+    if (kind == CELL) {
+      words(c, w / 2, (h - lip) / 2 + ui.dp(6), w - ui.dp(8), ui.dp(18));
+    } else if (kind == ANSWER) {
       float r = ui.dp(13), x = w - r - ui.dp(8), y = (h - lip) / 2;
       p.setColor(on ? 0xffffffff : ui.color(Ui.HEAD));
       c.drawCircle(x, y, r, p);
